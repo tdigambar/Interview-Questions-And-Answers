@@ -7,6 +7,7 @@ A comprehensive collection of JavaScript interview questions covering basic to a
 - [Basic Level](#basic-level)
 - [Intermediate Level](#intermediate-level)
 - [Advanced Level](#advanced-level)
+- [Modern JavaScript Features](#modern-javascript-features)
 
 ---
 
@@ -2099,48 +2100,22 @@ shallow1.address.city = "LA"; // Affects original
 deep2.address.city = "LA";    // Doesn't affect original
 ```
 
-### 25. What are decorators in JavaScript?
+### 25. What are decorators in JavaScript, and are they standard?
 
-Decorators are a design pattern that allows you to add behavior to objects dynamically.
+Decorators use annotation-like syntax to customize classes and class elements during definition. They are a TC39 proposal, not syntax that can be assumed to work in every JavaScript runtime. TypeScript and JavaScript tooling may support different decorator semantics, so check the specific compiler and proposal version.
+
+A function that wraps another function is a userland decorator pattern, but it does not by itself use JavaScript decorator syntax:
 
 ```javascript
-// Function decorator
 function withLogging(fn) {
     return function(...args) {
-        console.log(`Calling ${fn.name} with args:`, args);
-        const result = fn.apply(this, args);
-        console.log(`${fn.name} returned:`, result);
-        return result;
+        console.log(`Calling ${fn.name}`);
+        return fn.apply(this, args);
     };
 }
 
-function add(a, b) {
-    return a + b;
-}
-
-const loggedAdd = withLogging(add);
-loggedAdd(2, 3); // Logs the function call and result
-
-// Class decorator
-function withTiming(target) {
-    const originalMethod = target.prototype.someMethod;
-    target.prototype.someMethod = function(...args) {
-        const start = performance.now();
-        const result = originalMethod.apply(this, args);
-        const end = performance.now();
-        console.log(`Method took ${end - start} milliseconds`);
-        return result;
-    };
-    return target;
-}
-
-@withTiming
-class MyClass {
-    someMethod() {
-        // Some computation
-        return "result";
-    }
-}
+const loggedAdd = withLogging((a, b) => a + b);
+loggedAdd(2, 3);
 ```
 
 ### 26. What are Web Workers in JavaScript?
@@ -2820,6 +2795,58 @@ async function* asyncGen() {
 
 ---
 
+## Modern JavaScript Features
+
+### 36. What do optional chaining and nullish coalescing do?
+
+Optional chaining (`?.`) safely accesses a property or calls a method when the value to its left might be `null` or `undefined`; the chain then evaluates to `undefined`. Nullish coalescing (`??`) supplies a fallback only for `null` or `undefined`, unlike `||`, which also replaces valid falsy values such as `0`, `false`, and an empty string.
+
+```javascript
+const city = user?.address?.city ?? "Unknown";
+const quantity = inputQuantity ?? 1; // Keeps 0 if it was provided
+```
+
+### 37. When should you use `Map` and `Set` instead of objects and arrays?
+
+Use a `Map` for key-value data when keys may be any value or when you need map-specific iteration and size behavior. Use a `Set` when values must be unique and membership checks are frequent. Objects are often best for records with known string or symbol keys; arrays are best for ordered sequences where duplicates are meaningful.
+
+### 38. What do `Object.groupBy()` and `Map.groupBy()` do?
+
+They group iterable values by a callback result. `Object.groupBy()` creates a null-prototype object with string or symbol keys; `Map.groupBy()` keeps arbitrary keys such as objects. Both return arrays containing the original element references, not copies.
+
+```javascript
+const byStatus = Object.groupBy(orders, order => order.status);
+const byOwner = Map.groupBy(tasks, task => task.owner);
+```
+
+### 39. What set operations are available on `Set`?
+
+Modern `Set` includes `union()`, `intersection()`, `difference()`, `symmetricDifference()`, `isSubsetOf()`, `isSupersetOf()`, and `isDisjointFrom()`. These return a new set or a boolean and accept set-like inputs. Check target-runtime support when supporting older environments.
+
+### 40. What do `Promise.try()` and `Promise.withResolvers()` solve?
+
+`Promise.try(fn)` invokes a callback synchronously and converts either its returned value or a synchronous throw into a promise result, making mixed sync/async callbacks easier to handle uniformly. `Promise.withResolvers()` returns `{ promise, resolve, reject }`, useful when an event or callback outside the executor must settle a promise. Neither replaces good async control flow, and both should be checked against the project's runtime targets.
+
+### 41. What are iterator helpers, and when would you use `Array.fromAsync()`?
+
+Iterator helpers such as `map()`, `filter()`, `take()`, and `toArray()` process iterator values lazily, which can avoid intermediate arrays and can work with large or unbounded sequences. `Array.fromAsync()` collects an async iterable, iterable, or array-like value into a promise of an array. It consumes values sequentially; `Promise.all()` is usually the better choice when independent promises should run concurrently.
+
+### 42. Why use `RegExp.escape()`?
+
+`RegExp.escape(text)` safely escapes text intended to be inserted as a literal part of a dynamically constructed regular expression. Hand-written replacements often miss edge cases, so use the built-in where supported or a vetted polyfill for older targets.
+
+```javascript
+const pattern = new RegExp(`^${RegExp.escape(userInput)}$`);
+```
+
+### 43. What is the Temporal API, and how does it differ from `Date`?
+
+Temporal provides separate types for instants, zoned date-times, calendar dates, plain times, and durations. Compared with `Date`, it makes time zones explicit, avoids mutable date objects, and supports nanosecond precision. Runtime support is still uneven, so check compatibility or use an approved polyfill before relying on it in production.
+
+### 44. What are `using` and `await using` declarations?
+
+They provide scope-based resource cleanup. `using` disposes a value with `Symbol.dispose` when its block exits; `await using` supports asynchronous disposal with `Symbol.asyncDispose`. Cleanup runs when leaving the scope, including on exceptions. These are relatively new and not supported by every target runtime, so verify availability or compiler support.
+
 ## Conclusion
 
 These JavaScript interview questions cover fundamental concepts to advanced features, including ES6+ syntax, asynchronous programming, modern JavaScript patterns, and performance optimization. Understanding these concepts will help you excel in JavaScript interviews and build robust, efficient applications.
@@ -2831,6 +2858,7 @@ Key areas covered include:
 - **Advanced Concepts**: Proxies, symbols, generators, decorators, polyfills
 - **Performance**: Engine optimization, memory management
 - **Modern Patterns**: Web Workers, async iterators, tagged templates
+- **Modern Built-ins**: Set operations, grouping, iterator helpers, promise helpers, Temporal, and resource management
 - **Browser Storage**: Cookies, localStorage, sessionStorage, and web storage APIs
 - **Security**: SQL Injection prevention, XSS protection, and security best practices
 - **Compatibility**: Polyfills and feature detection for browser support

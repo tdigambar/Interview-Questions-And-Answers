@@ -2051,6 +2051,247 @@ console.log(groupAnagramsFreq(["eat", "tea", "tan", "ate", "nat", "bat"]));
 
 ---
 
+## Quick Interview Programs
+
+These short programs are useful for online-coding rounds. Run each example directly in a browser or Node.js console.
+
+### FizzBuzz
+
+**Problem:** Print numbers from 1 to `n`. For multiples of 3 print `Fizz`, multiples of 5 print `Buzz`, and multiples of both print `FizzBuzz`.
+
+```javascript
+function fizzBuzz(n) {
+  const result = [];
+
+  for (let i = 1; i <= n; i++) {
+    if (i % 15 === 0) result.push("FizzBuzz");
+    else if (i % 3 === 0) result.push("Fizz");
+    else if (i % 5 === 0) result.push("Buzz");
+    else result.push(String(i));
+  }
+
+  return result;
+}
+
+console.log(fizzBuzz(15));
+// ["1", "2", "Fizz", "4", "Buzz", "Fizz", "7", "8", "Fizz", "Buzz", "11", "Fizz", "13", "14", "FizzBuzz"]
+```
+
+**Time Complexity:** O(n)  
+**Space Complexity:** O(n)
+
+### Reverse Words
+
+**Problem:** Reverse the order of words while trimming extra spaces.
+
+```javascript
+function reverseWords(sentence) {
+  return sentence
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .reverse()
+    .join(" ");
+}
+
+console.log(reverseWords("  JavaScript is   powerful  ")); // "powerful is JavaScript"
+```
+
+**Time Complexity:** O(n)  
+**Space Complexity:** O(n)
+
+### Remove Duplicates
+
+**Problem:** Remove duplicate values while preserving the original order.
+
+```javascript
+function removeDuplicates(arr) {
+  const seen = new Set();
+  return arr.filter(value => {
+    if (seen.has(value)) return false;
+    seen.add(value);
+    return true;
+  });
+}
+
+console.log(removeDuplicates([1, 2, 2, 3, 1, 4])); // [1, 2, 3, 4]
+```
+
+**Time Complexity:** O(n)  
+**Space Complexity:** O(n)
+
+### Most Frequent Element
+
+**Problem:** Return the value that appears most often. If there is a tie, return the value encountered first.
+
+```javascript
+function mostFrequent(arr) {
+  const counts = new Map();
+  let bestValue;
+  let bestCount = 0;
+
+  for (const value of arr) {
+    const count = (counts.get(value) || 0) + 1;
+    counts.set(value, count);
+
+    if (count > bestCount) {
+      bestCount = count;
+      bestValue = value;
+    }
+  }
+
+  return arr.length ? bestValue : undefined;
+}
+
+console.log(mostFrequent([1, 3, 2, 3, 4, 3, 2])); // 3
+```
+
+**Time Complexity:** O(n)  
+**Space Complexity:** O(k), where `k` is the number of distinct values
+
+### Missing Number
+
+**Problem:** Given `n` unique numbers from `0` through `n`, find the missing number.
+
+```javascript
+function missingNumber(nums) {
+  const n = nums.length;
+  const expectedSum = (n * (n + 1)) / 2;
+  const actualSum = nums.reduce((sum, num) => sum + num, 0);
+  return expectedSum - actualSum;
+}
+
+console.log(missingNumber([3, 0, 1])); // 2
+console.log(missingNumber([9, 6, 4, 2, 3, 5, 7, 0, 1])); // 8
+```
+
+**Time Complexity:** O(n)  
+**Space Complexity:** O(1)
+
+### Rotate an Array
+
+**Problem:** Rotate an array to the right by `k` positions without mutating the original array.
+
+```javascript
+function rotateArray(arr, k) {
+  if (arr.length === 0) return [];
+
+  const offset = ((k % arr.length) + arr.length) % arr.length;
+  if (offset === 0) return [...arr];
+
+  return [...arr.slice(-offset), ...arr.slice(0, -offset)];
+}
+
+console.log(rotateArray([1, 2, 3, 4, 5], 2)); // [4, 5, 1, 2, 3]
+console.log(rotateArray([1, 2, 3, 4, 5], -1)); // [2, 3, 4, 5, 1]
+```
+
+**Time Complexity:** O(n)  
+**Space Complexity:** O(n)
+
+### Chunk an Array
+
+**Problem:** Split an array into chunks of the requested size.
+
+```javascript
+function chunkArray(arr, size) {
+  if (!Number.isInteger(size) || size <= 0) {
+    throw new RangeError("Chunk size must be a positive integer");
+  }
+
+  const chunks = [];
+  for (let i = 0; i < arr.length; i += size) {
+    chunks.push(arr.slice(i, i + size));
+  }
+  return chunks;
+}
+
+console.log(chunkArray([1, 2, 3, 4, 5], 2)); // [[1, 2], [3, 4], [5]]
+```
+
+**Time Complexity:** O(n)  
+**Space Complexity:** O(n)
+
+### Debounce
+
+**Problem:** Execute a function only after it stops being called for a specified delay.
+
+```javascript
+function debounce(fn, delay) {
+  let timeoutId;
+
+  return function(...args) {
+    clearTimeout(timeoutId);
+    timeoutId = setTimeout(() => fn.apply(this, args), delay);
+  };
+}
+
+const debouncedSearch = debounce(query => console.log("Searching:", query), 300);
+debouncedSearch("j");
+debouncedSearch("js");
+debouncedSearch("javascript"); // Only this call executes after 300 ms
+```
+
+**Time Complexity:** O(1) per call  
+**Space Complexity:** O(1)
+
+### Throttle
+
+**Problem:** Ensure a function executes at most once in every specified time window.
+
+```javascript
+function throttle(fn, interval) {
+  let lastCall = 0;
+
+  return function(...args) {
+    const now = Date.now();
+    if (now - lastCall >= interval) {
+      lastCall = now;
+      fn.apply(this, args);
+    }
+  };
+}
+
+const throttledScroll = throttle(() => console.log("Scrolled"), 1000);
+throttledScroll();
+throttledScroll(); // Usually ignored if called immediately
+```
+
+**Time Complexity:** O(1) per call  
+**Space Complexity:** O(1)
+
+### Once
+
+**Problem:** Implement a function that invokes its callback only on the first call and returns the cached result on later calls.
+
+```javascript
+function once(fn) {
+  let called = false;
+  let result;
+
+  return function(...args) {
+    if (!called) {
+      called = true;
+      result = fn.apply(this, args);
+    }
+    return result;
+  };
+}
+
+const initialize = once(() => {
+  console.log("Initialized");
+  return "ready";
+});
+
+console.log(initialize()); // Initialized, ready
+console.log(initialize()); // ready
+```
+
+**Time Complexity:** O(1) per call  
+**Space Complexity:** O(1)
+
+---
+
 ## 🎯 Summary
 
 This collection covers the most commonly asked JavaScript programming problems in technical interviews, including:
@@ -2061,8 +2302,9 @@ This collection covers the most commonly asked JavaScript programming problems i
 - **Mathematical problems**
 - **Dynamic Programming basics**
 - **String algorithms**
+- **Practical JavaScript utilities** (debounce, throttle, memoization, and once)
 
-Each problem includes multiple solution approaches with time and space complexity analysis, making it perfect for interview preparation!
+Each problem includes working examples and complexity notes, making it suitable for both interview preparation and direct online-compiler practice.
 
 ---
 

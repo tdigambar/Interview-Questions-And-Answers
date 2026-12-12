@@ -11,6 +11,7 @@ A comprehensive collection of React.js interview questions covering basic to adv
   - [Vite vs Webpack](#42-what-is-vite-what-is-webpack-what-is-the-difference)
   - [Clock with Increment/Decrement Buttons](#43-build-a-clock-with-incrementdecrement-buttons-for-hours-and-minutes)
   - [Dice Component](#44-build-a-dice-component)
+  - [Modern React 19 and 19.2](#modern-react-19-and-192)
 
 ---
 
@@ -2640,9 +2641,237 @@ export default Dice;
 
 ---
 
+## Modern React 19 and 19.2
+
+### 45. What are Actions in React 19?
+
+Actions are functions used for data mutations and submissions. In React 19, async functions passed to transitions or form submission APIs receive automatic pending-state, error, and form-reset handling.
+
+```jsx
+function UpdateName({ updateName }) {
+  const [name, setName] = useState('');
+  const [isPending, startTransition] = useTransition();
+
+  const handleUpdate = () => {
+    startTransition(async () => {
+      await updateName(name);
+    });
+  };
+
+  return (
+    <>
+      <input value={name} onChange={(event) => setName(event.target.value)} />
+      <button onClick={handleUpdate} disabled={isPending}>Update</button>
+    </>
+  );
+}
+```
+
+An Action is a React convention for async work called inside a Transition. It does not replace server validation or authorization.
+
+### 46. What is `useActionState` and what does it return?
+
+`useActionState` combines action state, the action dispatcher, and pending state:
+
+```jsx
+import { useActionState } from 'react';
+
+async function saveName(previousState, formData) {
+  const name = formData.get('name');
+  if (!name || name.length < 3) {
+    return { error: 'Name must contain at least three characters' };
+  }
+  await saveToServer(name);
+  return { error: null };
+}
+
+function NameForm() {
+  const [state, submitAction, isPending] = useActionState(saveName, { error: null });
+
+  return (
+    <form action={submitAction}>
+      <input name="name" />
+      <button disabled={isPending}>{isPending ? 'Saving...' : 'Save'}</button>
+      {state.error && <p>{state.error}</p>}
+    </form>
+  );
+}
+```
+
+The action receives previous state first, followed by the dispatched payload or `FormData`.
+
+### 47. What is `useOptimistic`?
+
+`useOptimistic` temporarily renders the UI as if an update succeeded while the actual Action is pending:
+
+```jsx
+import { useOptimistic, startTransition } from 'react';
+
+function LikeButton({ liked, toggleLike }) {
+  const [optimisticLiked, setOptimisticLiked] = useOptimistic(liked);
+
+  const handleClick = () => {
+    startTransition(async () => {
+      setOptimisticLiked(!optimisticLiked);
+      await toggleLike(!optimisticLiked);
+    });
+  };
+
+  return <button onClick={handleClick}>{optimisticLiked ? 'Unlike' : 'Like'}</button>;
+}
+```
+
+React restores the optimistic state to the real value after the Action completes or fails. Call the setter inside a Transition or Action.
+
+### 48. How do React 19 form Actions and `useFormStatus` work?
+
+A function passed to a form's `action` prop receives `FormData` and runs inside a Transition:
+
+```jsx
+import { useFormStatus } from 'react-dom';
+
+function SubmitButton() {
+  const { pending } = useFormStatus();
+  return <button type="submit" disabled={pending}>{pending ? 'Submitting...' : 'Submit'}</button>;
+}
+
+function SearchForm({ search }) {
+  return (
+    <form action={search}>
+      <input name="query" />
+      <SubmitButton />
+    </form>
+  );
+}
+```
+
+Successful submissions reset uncontrolled fields automatically. Preserve submitted values with state, `defaultValue`, or `useActionState`; handle thrown errors with an Error Boundary.
+
+### 49. What is the `use` API in React 19?
+
+`use` reads a promise or Context value during render:
+
+```jsx
+import { Suspense, use } from 'react';
+
+function Comments({ commentsPromise }) {
+  const comments = use(commentsPromise);
+  return comments.map((comment) => <p key={comment.id}>{comment.text}</p>);
+}
+
+function Page({ commentsPromise }) {
+  return (
+    <Suspense fallback={<p>Loading comments...</p>}>
+      <Comments commentsPromise={commentsPromise} />
+    </Suspense>
+  );
+}
+```
+
+Unlike hooks, `use` can appear conditionally. Promises passed to `use` must come from a Suspense-compatible cache or framework rather than being created inside the component render.
+
+### 50. What React 19 changes affect refs, context, metadata, and resources?
+
+- Function components can receive `ref` as a normal prop, so `forwardRef` is generally unnecessary for new code.
+- A ref callback can return a cleanup function. Returning an arbitrary value from the callback must be avoided.
+- `<Context value={...}>` can replace `<Context.Provider value={...}>`.
+- React can hoist `<title>`, `<meta>`, and `<link>` tags rendered in components to the document head.
+- React can manage stylesheet loading, async scripts, and resource preloading with APIs such as `preload`, `preconnect`, `preinit`, and `prefetchDNS`.
+- React 19 improves hydration diffs and custom-element support.
+
+```jsx
+function MyInput({ ref, placeholder }) {
+  return <input ref={ref} placeholder={placeholder} />;
+}
+
+<ThemeContext value="dark">
+  <MyInput ref={inputRef} />
+</ThemeContext>
+```
+
+### 51. What are Server Components and Server Actions?
+
+Server Components render ahead of time in a server environment and do not ship their implementation JavaScript to the browser. Client Components add interactivity and may call Server Functions marked with `'use server'`.
+
+```jsx
+// actions.js
+'use server';
+
+export async function saveName(formData) {
+  // Runs on the server through the framework integration.
+  await saveToDatabase(formData.get('name'));
+}
+```
+
+`'use server'` defines a Server Action; it is not a directive that marks all components as server components. Framework support matters: React provides the architecture and APIs, while Next.js and other supported frameworks handle routing and bundler integration.
+
+### 52. What is `<Activity>` in React 19.2?
+
+`<Activity>` hides and restores part of a UI while preserving state and DOM. Hidden children use `display: none`, their Effects are cleaned up, and updates are deferred. Visible children restore Effects and update normally.
+
+```jsx
+import { Activity, useState } from 'react';
+
+function Tabs() {
+  const [active, setActive] = useState('home');
+
+  return (
+    <>
+      <button onClick={() => setActive('home')}>Home</button>
+      <button onClick={() => setActive('posts')}>Posts</button>
+
+      <Activity mode={active === 'home' ? 'visible' : 'hidden'}>
+        <Home />
+      </Activity>
+      <Activity mode={active === 'posts' ? 'visible' : 'hidden'}>
+        <Posts />
+      </Activity>
+    </>
+  );
+}
+```
+
+Use Activity for tab state and likely-next navigation targets, not as an unmount simulation for every DOM side effect. Components with media or iframe side effects may still need explicit Effect cleanup.
+
+### 53. What is `useEffectEvent` in React 19.2?
+
+`useEffectEvent` separates event-like logic that should read the latest props or state from Effect re-synchronization logic:
+
+```jsx
+import { useEffect, useEffectEvent } from 'react';
+
+function ChatRoom({ roomId, muted }) {
+  const onConnected = useEffectEvent(() => {
+    if (!muted) showNotification(`Connected to ${roomId}`);
+  });
+
+  useEffect(() => {
+    const connection = createConnection(roomId);
+    connection.on('connected', onConnected);
+    connection.connect();
+    return () => connection.disconnect();
+  }, [roomId]);
+}
+```
+
+Effect Events always see the latest values but are not Effect dependencies. Use them for genuinely event-like callback logic; do not use them to hide missing dependencies.
+
+### 54. What is the React Compiler and why is it important?
+
+The React Compiler automatically analyzes components and memoizes appropriate values and JSX, reducing the need for manual `useMemo` and `useCallback` in many cases. The compiler is an optimization tool, not a reason to write impure components or ignore React rules.
+
+- Existing code should remain valid in gradual adoption.
+- Use state, props, and derived values explicitly and keep rendering logic pure.
+- Measure profile results rather than assuming the compiler removes every optimization concern.
+- React Hooks linting and compiler-enabled lint rules help identify invalid patterns.
+
+React Compiler adoption requires compatible tooling and a supported React setup; verify versions used by the project before describing it as default in an interview answer.
+
+---
+
 ## Conclusion
 
-These questions cover React fundamentals through advanced concepts and should thoroughly prepare you for a React.js interview! The topics range from basic component structure to advanced patterns like HOCs, custom hooks, design patterns, and performance optimization techniques that are essential for building modern React applications.
+These questions cover React fundamentals through advanced concepts and should thoroughly prepare you for a React.js interview. The topics range from basic component structure and hooks to modern React 19 features, React 19.2 APIs, HOCs, design patterns, Server Components, and performance optimization techniques essential for building modern React applications.
 
 ## Core Web Vitals (Short Answer)
 

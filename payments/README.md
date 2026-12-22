@@ -239,7 +239,7 @@ Clarify: payment methods and regions; one-time vs recurring, and whether the cus
 
 ### 13. How do you make a payment API safe to retry (idempotency keys)?
 
-Networks fail, clients time out, and users double-click. An idempotent API returns the same result for repeated requests with the same key instead of performing the operation twice.
+Networks fail, clients time out, and users double-click. An idempotent API returns the same result for repeated requests with the same key instead of performing the operation twice. The general concept is in [System Design question 15](../system-design/README.md#15-what-is-idempotency-and-how-do-you-implement-it). This answer covers the payments-specific design.
 
 Design:
 
@@ -545,7 +545,7 @@ Example: a $100 captured sale with a $3 fee posts debit "processor clearing" 100
 
 You cannot make one atomic transaction across your database and an external payment processor. Use patterns that tolerate failure:
 
-- **Transactional outbox**: write the state change and an outbox row in one database transaction. A relay publishes the outbox rows to a queue at least once, and consumers deduplicate.
+- **Transactional outbox** (see [Microservices](../design-patterns/README.md#34-outbox-pattern)): write the state change and an outbox row in one database transaction. A relay publishes the outbox rows to a queue at least once, and consumers deduplicate.
 - **Saga / process manager**: a multi-step flow (authorize, reserve inventory, capture) with compensating actions (void, release, refund) if a later step fails.
 - **Idempotent consumers**: every consumer tolerates redelivery.
 - **Inbox table** to record processed message IDs.
@@ -557,7 +557,7 @@ Be explicit about exactly-once claims. The usual practical goal is at-least-once
 
 ### 31. How do you handle concurrency on balances and payments?
 
-- **Optimistic concurrency**: a version column, `UPDATE ... WHERE id = $1 AND version = $2`, retry on zero rows updated.
+- **Optimistic concurrency** (general treatment in [SQL question 32](../sql/README.md#32-what-are-pessimistic-and-optimistic-locking)): a version column, `UPDATE ... WHERE id = $1 AND version = $2`, retry on zero rows updated.
 - **Pessimistic locking**: `SELECT ... FOR UPDATE` on the payment or account row for short transactions.
 - **Conditional updates** that encode the invariant (`balance >= amount`).
 - **Serializable isolation** for complex invariants, with retry on serialization failures.
@@ -578,7 +578,7 @@ Store the original (presentment) currency and amount and the settlement currency
 - **Data privacy** laws (for example GDPR and CCPA) cover personal data such as names, emails, and addresses. Apply data minimization, retention limits, and deletion or anonymization procedures, while respecting financial record-keeping obligations.
 - **AML/KYC** obligations apply to many money-movement businesses (onboarding checks, sanctions screening, transaction monitoring).
 - **Secure engineering**: encrypt in transit and at rest, manage keys with an HSM or KMS, separate duties, use least-privilege access, audit logs, and signed webhooks and API requests.
-- **Secrets**: never in source code, logs, or client apps.
+- **Secrets**: never in source code, logs, or client apps (see [Security question 40](../security/README.md#40-how-should-secrets-and-keys-be-managed)).
 - **Key rotation and incident response** plans that are tested.
 
 Which obligations apply depends on your role (merchant, PayFac, processor, money transmitter), your regions, and your contracts. Ask compliance and legal teams instead of guessing.
@@ -644,3 +644,5 @@ Prepare by reading the product's current public documentation, then speak in ter
 - [Security](../security/README.md)
 - [Microservices](../microservices/README.md)
 - [PostgreSQL](../postgresql/README.md)
+- [SQL](../sql/README.md)
+- [System Design](../system-design/README.md)

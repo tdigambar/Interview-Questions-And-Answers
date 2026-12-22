@@ -1,5 +1,7 @@
 # Docker and Kubernetes Interview Questions and Answers
 
+> Related: [Microservices](../microservices/README.md) · [System Design](../system-design/README.md)
+
 Questions and answers on containers, Docker, Docker Compose and Kubernetes, ordered from basic to advanced. Commands and manifests target current releases (Docker Engine with BuildKit and Compose v2, Kubernetes 1.30 and later). Check your cluster's version before relying on version-specific features.
 
 ## Table of Contents
@@ -268,7 +270,7 @@ spec:
       targetPort: 80
 ```
 
-`spec.selector` of a Deployment is immutable and must match the Pod template labels.
+`spec.selector` of a Deployment is immutable and must match the Pod template labels. Pin image tags (never `latest`) so a rollout is reproducible.
 
 ### 12. What are ConfigMaps and Secrets?
 
@@ -384,7 +386,7 @@ Inside the cluster, a Service is reachable at `<service>.<namespace>.svc.cluster
 
 Ingress routes external HTTP(S) traffic to Services and needs an ingress controller to implement it. The Ingress API is stable but frozen, and many features depend on controller-specific annotations. Gateway API is its more expressive successor. It separates roles (GatewayClass for the infrastructure provider, Gateway for the cluster operator, HTTPRoute for application teams) and supports header matching, traffic splitting and non-HTTP routes. The core resources (`Gateway`, `HTTPRoute`) are GA in `gateway.networking.k8s.io/v1`.
 
-The community `ingress-nginx` controller was retired in March 2026 and no longer receives fixes ([Kubernetes announcement](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/)). New designs usually choose Gateway API or a maintained controller.
+The community `ingress-nginx` controller was retired in March 2026 and no longer receives fixes ([Kubernetes announcement](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/)). New designs usually choose Gateway API or a maintained controller. For the API gateway pattern itself (routing, auth, rate limiting at the edge, what not to put in a gateway), see [What is an API gateway?](../microservices/README.md#6-what-is-an-api-gateway)
 
 ```yaml
 apiVersion: gateway.networking.k8s.io/v1
@@ -409,7 +411,7 @@ spec:
 
 - **Readiness**: if it fails, the Pod is removed from Service endpoints. The container is not restarted.
 - **Liveness**: if it fails, the kubelet restarts the container. Use it only to detect unrecoverable states such as deadlocks.
-- **Startup**: runs first and disables the other probes until it succeeds. Use it for slow-starting apps instead of a large `initialDelaySeconds`.
+- **Startup**: runs first and disables the other probes until it succeeds. If it never succeeds, the container is restarted. Use it for slow-starting apps instead of a large `initialDelaySeconds`.
 
 Probes can be `httpGet`, `tcpSocket`, `exec` or `grpc`.
 
@@ -429,7 +431,7 @@ containers:
       periodSeconds: 10
 ```
 
-Do not make a liveness probe depend on downstream services such as the database. A database outage would then restart every Pod. Kubernetes ignores the Dockerfile `HEALTHCHECK`.
+Do not make a liveness probe depend on downstream services such as the database. A database outage would then restart every Pod. Dependency state belongs in readiness, used carefully. Spring Boot Actuator exposes `/actuator/health/liveness` and `/actuator/health/readiness` for these probes. Kubernetes ignores the Dockerfile `HEALTHCHECK`.
 
 ### 19. What are resource requests and limits, and what are QoS classes?
 
@@ -472,7 +474,7 @@ kubectl rollout history deployment/web
 kubectl rollout undo deployment/web
 ```
 
-The other strategy, `Recreate`, stops all old Pods first and causes downtime. Blue/green and canary releases need extra tooling (Gateway API weights, Argo Rollouts, a service mesh).
+The other strategy, `Recreate`, stops all old Pods first and causes downtime. Blue/green and canary releases need extra tooling (Gateway API weights, Argo Rollouts, a service mesh). See [deployment strategies](../microservices/README.md#36-what-deployment-strategies-are-used-rolling-blue-green-canary) for how rolling, blue-green, and canary compare.
 
 ### 21. When do you use StatefulSet, DaemonSet, Job and CronJob?
 
@@ -750,7 +752,9 @@ Controllers are usually written with kubebuilder or Operator SDK (Go) and the co
 
 ### 33. What are sidecar containers and init containers?
 
-**Init containers** run to completion, in order, before the app containers start. Use them for migrations, waiting on dependencies or fetching config. **Sidecars** run alongside the app (log shippers, proxies). Native sidecars are init containers with `restartPolicy: Always`. They start before the app, run for the Pod's lifetime and stop after it. This feature reached GA in Kubernetes 1.33. It fixes startup and shutdown ordering and lets Jobs finish when a sidecar is present.
+**Init containers** run to completion, in order, before the app containers start. Use them for migrations, waiting on dependencies or fetching config. **Sidecars** run alongside the app in the same Pod, sharing its network and lifecycle, and add capabilities without changing application code or language. Typical uses are a service mesh proxy (Envoy), log or metric shippers, secret or config refreshers, and TLS termination. Native sidecars are init containers with `restartPolicy: Always`. They start before the app, run for the Pod's lifetime and stop after it. The feature was introduced in Kubernetes 1.29 and reached GA in 1.33. It fixes startup and shutdown ordering and lets Jobs finish when a sidecar is present.
+
+Costs: extra CPU and memory per Pod and added latency per hop. Istio ambient mode and eBPF-based approaches reduce this overhead (see [service mesh](../microservices/README.md#23-what-is-a-service-mesh) and the [sidecar pattern](../microservices/README.md#38-what-is-the-sidecar-pattern)).
 
 ```yaml
 spec:

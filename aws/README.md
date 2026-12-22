@@ -1,6 +1,6 @@
 # AWS Interview Questions and Answers
 
-General AWS concepts, from core services to architecture. For a DynamoDB deep dive, see [dynamodb.md](./dynamodb.md).
+General AWS concepts, from core services to architecture. For a DynamoDB deep dive, see [dynamodb.md](./dynamodb.md). Cloud security concepts that are not AWS-specific are in the [Application Security guide](../security/README.md).
 
 ## Table of Contents
 
@@ -446,7 +446,7 @@ Fargate is serverless compute for containers on ECS and EKS. You specify CPU and
 - **Secrets Manager**: built for secrets. Native rotation (for example RDS credentials), cross-Region replication, per-secret charge.
 - **Parameter Store**: configuration and secrets (SecureString), hierarchical names, standard parameters are free, no built-in rotation.
 
-Both encrypt with KMS and are controlled by IAM. Never put secrets in code, AMIs or environment variables that are logged.
+Both encrypt with KMS and are controlled by IAM. For secrets handling in general (never in code, images or logs, rotation, scanning), see [Security question 40](../security/README.md#40-how-should-secrets-and-keys-be-managed).
 
 ### 42. What is KMS?
 
@@ -487,14 +487,16 @@ Step Functions orchestrates workflows as state machines defined in Amazon States
 
 ### 48. What are the best practices for AWS security?
 
-- Use roles and temporary credentials instead of long-lived access keys. Enable MFA, and do not use the root user for daily work.
-- Apply least privilege. Use IAM Access Analyzer to find unused or external access.
-- Encrypt data at rest (KMS) and in transit (TLS).
-- Keep resources in private subnets, restrict security groups, use VPC endpoints.
-- Enable CloudTrail in all Regions, Config, GuardDuty and Security Hub.
-- Use WAF and Shield for internet-facing applications.
-- Use multiple accounts with SCPs.
-- Patch with Systems Manager or immutable AMIs.
+General cloud principles (least privilege, no wildcard permissions, MFA, encryption, segmentation, audit logging, infrastructure-as-code checks) are in [Security question 42](../security/README.md#42-how-do-you-secure-cloud-environments). The AWS-specific tools are:
+
+- Roles and temporary credentials (IAM roles, IAM Identity Center) instead of long-lived access keys. Do not use the root user for daily work.
+- IAM Access Analyzer to find unused or external access.
+- KMS for encryption at rest, and TLS in transit (question 42).
+- Private subnets, tight security groups and VPC endpoints.
+- CloudTrail in all Regions, Config, GuardDuty and Security Hub.
+- WAF and Shield for internet-facing applications.
+- Multiple accounts with SCPs (question 43).
+- Systems Manager or immutable AMIs for patching.
 
 ### 49. How do you optimize AWS costs?
 

@@ -39,6 +39,7 @@ A guide to system design interviews: a framework for structuring your answer, th
   - [28. Design a payment system](#28-design-a-payment-system)
   - [29. Design a distributed cache](#29-design-a-distributed-cache)
   - [30. Design a web crawler](#30-design-a-web-crawler)
+- [Quick Reference](#quick-reference)
 
 ---
 
@@ -233,7 +234,9 @@ Rule of thumb: start with a relational database unless the requirements clearly 
 | Hash | `hash(key) mod N` or consistent hashing | Even distribution; range queries need scatter-gather |
 | Directory | Lookup table maps key to shard | Flexible; the lookup service is a dependency |
 
-Challenges: choosing a partition key that avoids hot spots, cross-shard joins and transactions (avoid or use sagas/2PC), re-sharding (use many small logical shards or consistent hashing), and secondary indexes (local vs global). A celebrity or hot key needs special handling (key splitting, caching).
+Challenges: choosing a partition key with high cardinality that matches the main access pattern and avoids hot spots, cross-shard joins and transactions (avoid or use [sagas](../design-patterns/README.md#33-saga-pattern) or 2PC), re-sharding (use many small logical shards or consistent hashing), and secondary indexes (local vs global). A celebrity or hot key needs special handling (key splitting, caching).
+
+Avoid sharding until a single node with replicas, indexing, and table partitioning is no longer enough. Managed or distributed SQL options (Vitess, Citus, CockroachDB, Spanner) handle much of the routing and re-sharding work.
 
 ### 9. What is consistent hashing?
 
@@ -302,6 +305,13 @@ From strongest to weakest:
 
 Do not confuse **ACID consistency** (database invariants hold after a transaction) with **distributed consistency** (replicas agree). Techniques for eventual consistency: read repair, anti-entropy (Merkle trees), vector clocks, CRDTs, last-write-wins (can lose data when clocks are skewed). Choose per use case: balances and inventory need strong consistency, while like counts and feeds tolerate eventual consistency.
 
+Designing for eventual consistency:
+
+- Make handlers idempotent and version the data.
+- Show pending states to users instead of pretending an update is complete.
+- Give read-your-writes where it matters, by reading from the primary or passing a version token.
+- Resolve conflicts with last-write-wins, CRDTs, or a domain-specific merge.
+
 ### 11. What are CAP and PACELC?
 
 **CAP theorem:** when a network **P**artition occurs, a distributed data store must choose between **C**onsistency (linearizability: every read gets the latest write or an error) and **A**vailability (every request to a non-failing node gets a response). Partitions cannot be ruled out in real networks, so the real choice is between CP and AP **during a partition**. When there is no partition, you can have both. "Pick 2 of 3" is a misleading summary.
@@ -309,7 +319,7 @@ Do not confuse **ACID consistency** (database invariants hold after a transactio
 - **CP examples:** systems that refuse requests on the minority side (etcd, ZooKeeper, HBase, Spanner-style systems).
 - **AP examples:** systems that keep serving and reconcile later (Cassandra and DynamoDB with weak settings, DNS).
 
-**PACELC** extends it: if there is a **P**artition, choose **A** or **C**; **E**lse (normal operation), choose between **L**atency and **C**onsistency. Synchronous replication across regions gives consistency at the price of latency. For example, DynamoDB default reads and Cassandra are typically described as PA/EL, while Spanner is PC/EC. Classification of a product depends on its configuration.
+**PACELC** extends it: if there is a **P**artition, choose **A** or **C**; **E**lse (normal operation), choose between **L**atency and **C**onsistency. Synchronous replication across regions gives consistency at the price of latency. For example, DynamoDB default reads and Cassandra are typically described as PA/EL, while Spanner, etcd, ZooKeeper, and MongoDB with default settings are described as PC/EC. Classification of a product depends on its configuration (for example tunable quorums).
 
 ### 12. How do database indexes work and what do they cost?
 
@@ -337,10 +347,10 @@ Queues decouple producers from consumers, absorb bursts, enable retries, and mov
 
 Key concepts:
 
-- **Delivery semantics:** at-most-once (may lose), at-least-once (may duplicate; the common default), and exactly-once (achievable only within a system through transactions, or in practice by at-least-once delivery plus idempotent consumers).
+- **Delivery semantics:** at-most-once (may lose), at-least-once (may duplicate; the common default), and exactly-once (achievable only within a system through transactions, or in practice by at-least-once delivery plus idempotent consumers). Kafka and RabbitMQ specifics are in [delivery guarantees](../microservices/README.md#15-what-delivery-guarantees-do-kafka-and-rabbitmq-give).
 - **Ordering and partitioning:** choose a partition key (for example `user_id`) to keep related events in order. More partitions allow more parallelism.
-- **Backpressure and retries:** bounded queues, exponential backoff, and a **dead-letter queue** (DLQ) for poison messages.
-- **Outbox pattern:** write the event to an `outbox` table in the same transaction as the data change, then publish it asynchronously. This avoids the dual-write problem.
+- **Backpressure and retries:** bounded queues, exponential backoff, and a **dead-letter queue** (DLQ) for poison messages (see [DLQs and poison messages](../microservices/README.md#16-what-are-dead-letter-queues-and-poison-messages) and [backpressure](../microservices/README.md#17-what-is-backpressure)).
+- **Outbox pattern:** write the event to an `outbox` table in the same transaction as the data change, then publish it asynchronously. This avoids the dual-write problem. See [Outbox Pattern](../design-patterns/README.md#34-outbox-pattern).
 - **Pub/sub** fans one event out to many independent subscribers.
 
 ### 14. What are the rate limiting algorithms?
@@ -353,7 +363,7 @@ Key concepts:
 | Sliding window log | Store timestamps of requests | Accurate; memory heavy |
 | Sliding window counter | Weighted sum of current and previous window counts | Good accuracy, low memory; approximate |
 
-Implementation notes: the limiter key is user, API key, IP or endpoint. In a distributed setting keep counters in Redis and make the check-and-update atomic (Lua script or `INCR` with `EXPIRE`). Return HTTP 429 with `Retry-After` and rate limit headers. Decide whether to **fail open** (allow when the limiter is down) or **fail closed**. Limit at the edge (gateway) for protection, and per service for fairness. See [Design a rate limiter](#20-design-a-rate-limiter).
+The limiter key is user, API key, IP or endpoint. Distributed implementation, response headers, fail-open vs fail-closed, and edge vs per-service limits are covered in [Design a rate limiter](#20-design-a-rate-limiter). For where to enforce limits in a microservices system, see [rate limiting in microservices](../microservices/README.md#20-what-is-rate-limiting).
 
 ### 15. What is idempotency and how do you implement it?
 
@@ -363,9 +373,16 @@ An operation is idempotent if repeating it has the same effect as doing it once.
 - **Idempotency key:** the client generates a unique key (UUID) per logical operation and sends it in a header. The server stores `key -> result` (with a TTL) and returns the stored result for duplicates. The key check and the business write must be atomic (unique constraint on the key in the same transaction).
 - Concurrent duplicates: use a unique constraint or a lock so the second request waits or gets a "processing" response.
 - Natural idempotency: use `SET balance = X` or "upsert by id" rather than `balance = balance + 5`. Conditional writes (version numbers, compare-and-set) also work.
-- Consumers: record processed message IDs, or make handlers idempotent.
+- **Optimistic versioning:** apply an event only if its version is the next expected one.
+- **Consumers (inbox/dedup table):** insert the message ID with a unique constraint in the same transaction as the business change. A duplicate insert aborts and the message is skipped. This is the mirror image of the [outbox](../design-patterns/README.md#34-outbox-pattern). The event ID produced by the outbox is the deduplication key.
 
-Stripe-style payment APIs are the standard example (see [Design a payment system](#28-design-a-payment-system)).
+```sql
+-- Consumer, one transaction
+INSERT INTO processed_messages (message_id) VALUES ($1);  -- unique, fails on duplicate
+UPDATE accounts SET balance = balance - $2 WHERE id = $3;
+```
+
+Stripe-style payment APIs are the standard example (see [Design a payment system](#28-design-a-payment-system) and the [payments guide](../payments/README.md#13-how-do-you-make-a-payment-api-safe-to-retry-idempotency-keys)). Delivery guarantees that make idempotent consumers necessary are covered in [Kafka and RabbitMQ delivery guarantees](../microservices/README.md#15-what-delivery-guarantees-do-kafka-and-rabbitmq-give).
 
 ### 16. What do you need to know about consensus?
 
@@ -375,33 +392,27 @@ Consensus lets a group of nodes agree on a value (for example who is the leader,
 - **Raft in brief:** nodes are leader, follower or candidate. A leader is elected by majority vote in a term; it appends client commands to its log and replicates them to followers; an entry is **committed** once a majority stores it. A leader that loses contact is replaced after an election timeout.
 - **Quorum:** a majority of N nodes (N/2 + 1). A cluster of 2f + 1 nodes tolerates f failures, so 3 nodes tolerate 1 and 5 nodes tolerate 2. Even sizes add no fault tolerance.
 - **Cost:** every write needs a majority round trip, so consensus clusters are small (3-7 nodes), used for metadata, configuration, locks and leader election, not for bulk data.
-- **Distributed transactions:** two-phase commit (2PC) is atomic across participants but blocks if the coordinator fails. Sagas (a chain of local transactions with compensating actions) are common in microservices, with eventual consistency.
+- **Distributed transactions:** two-phase commit (2PC) is atomic across participants but blocks if the coordinator fails (see [why microservices avoid 2PC](../microservices/README.md#32-what-is-two-phase-commit-2pc-and-why-is-it-avoided-in-microservices)). [Sagas](../design-patterns/README.md#33-saga-pattern) (a chain of local transactions with compensating actions) are common in microservices, with eventual consistency.
 - **Distributed locks:** need fencing tokens, since a paused client may still believe it holds a lease. Do not use a lock with a plain TTL as a correctness guarantee.
 - Clock caveat: wall clocks drift. Use logical clocks (Lamport, vector) or consensus-ordered logs for ordering.
 
 ### 17. What does observability involve?
 
-Observability is the ability to understand a system's internal state from its outputs. The three pillars:
-
-- **Metrics:** numeric time series (rate, errors, latency percentiles, saturation). Use the RED method for services (Rate, Errors, Duration) and USE for resources (Utilization, Saturation, Errors). Tools: Prometheus, Datadog, CloudWatch.
-- **Logs:** structured (JSON) events with correlation or request IDs; centralized (ELK/OpenSearch, Loki). Do not log secrets or personal data.
-- **Traces:** a request's path across services, with timing per span (OpenTelemetry, Jaeger, Zipkin). Propagate a trace ID through headers and queues.
-
-Practices: define **SLIs** (measured indicators, such as the fraction of requests under 300 ms), **SLOs** (targets, such as 99.9%) and an **error budget** (the allowed failure); alert on symptoms that affect users (burn rate) rather than on every cause; use dashboards, health checks and synthetic probes; track p50/p95/p99 rather than averages, because tail latency dominates user experience; and write runbooks and postmortems.
+Observability is the ability to understand a system's internal state from its outputs: **metrics** (rate, errors, latency percentiles, saturation), **logs** (structured events with correlation IDs), and **traces** (a request's path across services). In an interview, also mention SLIs, SLOs, and error budgets, alerting on user-facing symptoms, and p95/p99 latency rather than averages. The full answer, with distributed tracing, OpenTelemetry, and SLO practices, is in [Observability and distributed tracing](../microservices/README.md#24-what-is-observability-and-how-does-distributed-tracing-work).
 
 ### 18. Which reliability patterns should you know?
 
 | Pattern | Purpose |
 |---------|---------|
 | Timeouts | Never wait forever; set them on every network call and propagate deadlines |
-| Retries with exponential backoff and jitter | Recover from transient failures without synchronized retry storms; retry only idempotent operations and cap the attempts |
-| Circuit breaker | After repeated failures, stop calling the dependency for a while (closed, open, half-open) to fail fast and let it recover |
-| Bulkhead | Isolate resources (thread pools, connection pools) per dependency so one failure does not sink everything |
+| Retries with exponential backoff and jitter ([details](../microservices/README.md#18-how-should-timeouts-retries-and-exponential-backoff-be-used)) | Recover from transient failures without synchronized retry storms; retry only idempotent operations and cap the attempts |
+| Circuit breaker ([details](../design-patterns/README.md#32-circuit-breaker-pattern)) | After repeated failures, stop calling the dependency for a while (closed, open, half-open) to fail fast and let it recover |
+| Bulkhead ([details](../microservices/README.md#19-what-is-the-bulkhead-pattern)) | Isolate resources (thread pools, connection pools) per dependency so one failure does not sink everything |
 | Load shedding and backpressure | Reject or queue excess work to protect the system under overload |
 | Graceful degradation | Serve a reduced experience (cached or default data) when a dependency is down |
 | Redundancy and failover | Multiple instances, zones and regions; health checks; avoid single points of failure |
 | Replication and backups | Durability; test restores and define RPO (data-loss tolerance) and RTO (recovery time) |
-| Deploy safety | Canary and blue-green releases, feature flags, fast rollback |
+| Deploy safety ([details](../microservices/README.md#36-what-deployment-strategies-are-used-rolling-blue-green-canary)) | Canary and blue-green releases, feature flags, fast rollback |
 | Chaos testing | Inject failures to verify recovery before production does it for you |
 
 Availability math: components in series multiply (two 99.9% components give about 99.8%); redundant parallel components improve availability (two independent 99.9% replicas give about 99.9999%, assuming independent failures, which rarely holds fully).
@@ -459,13 +470,13 @@ Redirect path: check the cache, fall back to the DB, then populate the cache (ca
 
 **Requirements.** Limit each client (user, API key, IP) to N requests per time window across a fleet of servers; reject extra requests with HTTP 429; add very little latency (a few ms); work when some limiter nodes fail; rules are configurable per endpoint.
 
-**Where it lives.** In the API gateway or middleware, before the application. Client-side limits are not trustworthy.
+**Where it lives.** In the API gateway or middleware, before the application, for protection. Also limit per service for fairness. Client-side limits are not trustworthy.
 
 **API.** The limiter is a library call or sidecar: `allow(key, rule) -> { allowed, remaining, resetAt }`. Responses carry `429 Too Many Requests`, `Retry-After`, and `X-RateLimit-Limit/Remaining` headers (the exact header names vary by provider).
 
 **Data model.** One small record per key and rule, in Redis: for a token bucket `{ tokens, lastRefillTs }`; for a sliding window counter two counters per window. Rules are stored in a config store and cached in the gateway.
 
-**Algorithm.** Token bucket is the common choice because it permits short bursts and uses constant memory (see [rate limiting algorithms](#14-what-are-the-rate-limiting-algorithms)). The check must be atomic, so run it as a Redis Lua script:
+**Algorithm.** Token bucket is the common choice because it permits short bursts and uses constant memory (see [rate limiting algorithms](#14-what-are-the-rate-limiting-algorithms)). The check must be atomic, so run it as a Redis Lua script (for a simple fixed window, `INCR` with `EXPIRE` is also atomic enough):
 
 ```text
 refill = (now - lastRefill) * ratePerSec

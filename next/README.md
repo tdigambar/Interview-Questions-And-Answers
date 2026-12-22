@@ -4,13 +4,67 @@ A collection of Next.js interview questions covering basic to advanced concepts 
 
 > **Version note:** Answers target **Next.js 16** (React 19.2, Turbopack by default). Where Next.js 15 or the legacy Pages Router behaves differently, the answer says so.
 
+Related: security concepts (authentication, authorization, CSRF, headers, secrets) are in the [Application Security guide](../security/README.md). This guide covers how to apply them in Next.js. React fundamentals, including Server Actions in React, are in the [React guide](../react/README.md). Client-side server-state caching is in [TanStack Query](../react-query/README.md).
+
 ## Table of Contents
 
 - [Basic Level](#basic-level)
+  - [1. What is Next.js?](#1-what-is-nextjs)
+  - [2. What are the main features of Next.js?](#2-what-are-the-main-features-of-nextjs)
+  - [3. What is the difference between Next.js and React?](#3-what-is-the-difference-between-nextjs-and-react)
+  - [4. How do you create a new Next.js application?](#4-how-do-you-create-a-new-nextjs-application)
+  - [5. What is the folder structure in Next.js?](#5-what-is-the-folder-structure-in-nextjs)
+  - [6. What are the special file conventions in the App Router?](#6-what-are-the-special-file-conventions-in-the-app-router)
+  - [7. What is file-based routing in Next.js?](#7-what-is-file-based-routing-in-nextjs)
+  - [8. What is the difference between Pages Router and App Router?](#8-what-is-the-difference-between-pages-router-and-app-router)
+  - [9. How do you navigate between pages in Next.js?](#9-how-do-you-navigate-between-pages-in-nextjs)
+  - [10. What are dynamic routes in Next.js?](#10-what-are-dynamic-routes-in-nextjs)
+  - [11. What is the public folder used for?](#11-what-is-the-public-folder-used-for)
+  - [12. What are route groups and private folders?](#12-what-are-route-groups-and-private-folders)
 - [Intermediate Level](#intermediate-level)
+  - [13. What are Server Components and Client Components?](#13-what-are-server-components-and-client-components)
+  - [14. How do Server and Client Components compose?](#14-how-do-server-and-client-components-compose)
+  - [15. What are layouts and templates in the App Router?](#15-what-are-layouts-and-templates-in-the-app-router)
+  - [16. How do loading, error and not-found states work?](#16-how-do-loading-error-and-not-found-states-work)
+  - [17. How do you fetch data in the App Router?](#17-how-do-you-fetch-data-in-the-app-router)
+  - [18. What are Server Actions?](#18-what-are-server-actions)
+  - [19. What are `useActionState`, `useFormStatus` and `useOptimistic`?](#19-what-are-useactionstate-useformstatus-and-useoptimistic)
+  - [20. How do you create Route Handlers (API endpoints)?](#20-how-do-you-create-route-handlers-api-endpoints)
+  - [21. What is the Image component?](#21-what-is-the-image-component)
+  - [22. How do you add metadata and SEO in the App Router?](#22-how-do-you-add-metadata-and-seo-in-the-app-router)
+  - [23. How do you optimize fonts and third-party scripts?](#23-how-do-you-optimize-fonts-and-third-party-scripts)
+  - [24. What are the environment variable rules?](#24-what-are-the-environment-variable-rules)
+  - [25. What is `next.config` and what can you configure?](#25-what-is-nextconfig-and-what-can-you-configure)
 - [Advanced Level](#advanced-level)
+  - [26. What are the rendering strategies in Next.js?](#26-what-are-the-rendering-strategies-in-nextjs)
+  - [27. How does caching work in Next.js?](#27-how-does-caching-work-in-nextjs)
+  - [28. What are Cache Components and the `"use cache"` directive?](#28-what-are-cache-components-and-the-use-cache-directive)
+  - [29. What is streaming and how does Suspense work in Next.js?](#29-what-is-streaming-and-how-does-suspense-work-in-nextjs)
+  - [30. What is `generateStaticParams`?](#30-what-is-generatestaticparams)
+  - [31. What are the Pages Router data-fetching methods?](#31-what-are-the-pages-router-data-fetching-methods)
+  - [32. What is Incremental Static Regeneration (ISR)?](#32-what-is-incremental-static-regeneration-isr)
+  - [33. What is Proxy (formerly Middleware)?](#33-what-is-proxy-formerly-middleware)
+  - [34. How do you implement authentication and authorization?](#34-how-do-you-implement-authentication-and-authorization)
+  - [35. What are Parallel Routes?](#35-what-are-parallel-routes)
+  - [36. What are Intercepting Routes?](#36-what-are-intercepting-routes)
+  - [37. How does hydration work and what causes hydration errors?](#37-how-does-hydration-work-and-what-causes-hydration-errors)
+  - [38. How do you reduce JavaScript and improve performance?](#38-how-do-you-reduce-javascript-and-improve-performance)
+  - [39. What are the Edge and Node.js runtimes?](#39-what-are-the-edge-and-nodejs-runtimes)
+  - [40. How do you test a Next.js application?](#40-how-do-you-test-a-nextjs-application)
 - [Production and Operations](#production-and-operations)
+  - [41. How do you deploy a Next.js app?](#41-how-do-you-deploy-a-nextjs-app)
+  - [42. How do you secure a Next.js application?](#42-how-do-you-secure-a-nextjs-application)
+  - [43. How do you implement internationalization (i18n)?](#43-how-do-you-implement-internationalization-i18n)
+  - [44. How do you add observability?](#44-how-do-you-add-observability)
+  - [45. How do you migrate from the Pages Router to the App Router?](#45-how-do-you-migrate-from-the-pages-router-to-the-app-router)
+  - [46. What changed in Next.js 15 and 16?](#46-what-changed-in-nextjs-15-and-16)
 - [Scenario-Based Questions](#scenario-based-questions)
+  - [47. A page you expected to be static is rendering dynamically. How do you debug it?](#47-a-page-you-expected-to-be-static-is-rendering-dynamically-how-do-you-debug-it)
+  - [48. Build a protected dashboard with login](#48-build-a-protected-dashboard-with-login)
+  - [49. The LCP on a product page is slow. What do you do?](#49-the-lcp-on-a-product-page-is-slow-what-do-you-do)
+  - [50. Design caching and revalidation for an e-commerce catalog](#50-design-caching-and-revalidation-for-an-e-commerce-catalog)
+  - [51. Implement search with debounce and URL state](#51-implement-search-with-debounce-and-url-state)
+  - [52. How would you implement infinite scroll?](#52-how-would-you-implement-infinite-scroll)
 - [Best Practices](#best-practices)
 
 ---
@@ -371,7 +425,9 @@ export function NewPostForm() {
 }
 ```
 
-**Security:** Every Server Action is a public HTTP POST endpoint. Always authenticate, authorize and validate input inside the action. Do not rely on the UI hiding the form.
+Progressive enhancement: a `<form action={serverAction}>` works without JavaScript because it posts to the action. Validate on the server (Zod), return field errors through `useActionState`, and call `revalidatePath` or `updateTag` after success. Client validation is only a UX improvement.
+
+**Security:** Every Server Action is a public HTTP POST endpoint. Always authenticate, authorize and validate input inside the action. Do not rely on the UI hiding the form (see [question 34](#34-how-do-you-implement-authentication-and-authorization)).
 
 ### 19. What are `useActionState`, `useFormStatus` and `useOptimistic`?
 
@@ -705,13 +761,15 @@ export const config = {
 };
 ```
 
-It is meant for lightweight, optimistic checks. It should not be your only authorization layer (see the authentication question).
+It is meant for lightweight, optimistic checks. It should not be your only authorization layer (see [question 34](#34-how-do-you-implement-authentication-and-authorization)).
 
 ### 34. How do you implement authentication and authorization?
 
+This answer covers the Next.js implementation. For authentication versus authorization, sessions, JWT pitfalls and token storage, see the [Application Security guide](../security/README.md#6-what-is-the-difference-between-authentication-and-authorization).
+
 Recommended layers:
 
-1. **Authenticate** with a proven library (Auth.js, Clerk, Better Auth, or a framework-agnostic session library). Store the session in an `httpOnly`, `secure`, `sameSite` cookie, signed or encrypted.
+1. **Authenticate** with a proven library (Auth.js, Clerk, Better Auth, or a framework-agnostic session library). Store the session in a signed or encrypted cookie with the flags from [Security question 13](../security/README.md#13-which-cookie-flags-should-session-cookies-use).
 2. **Optimistic check in `proxy.ts`:** redirect users without a session cookie. This is fast but only checks for presence.
 3. **Real check close to the data:** build a Data Access Layer that verifies the session and permissions every time data is read or mutated. Call it from Server Components, Route Handlers and Server Actions.
 4. **Never rely on layouts for protection.** Layouts do not re-render on navigation, so a check there can be skipped.
@@ -833,11 +891,7 @@ Fixes: compute browser-only values in `useEffect`, use `suppressHydrationWarning
 
 Next.js 16's `proxy.ts` runs on the Node.js runtime. Choose Edge only when you need the lowest latency and do not need Node-specific libraries (many database drivers need Node).
 
-### 40. How do you handle forms and validation end to end?
-
-Combine a `<form action={serverAction}>`, server-side validation (Zod), `useActionState` for returning field errors, and `revalidatePath`/`updateTag` after success. Add client validation only as a UX improvement. Progressive enhancement means the form works without JavaScript because it posts to the Server Action.
-
-### 41. How do you test a Next.js application?
+### 40. How do you test a Next.js application?
 
 - **Unit/component:** Jest or Vitest with React Testing Library. `async` Server Components are not yet supported by these tools, so test their logic separately or cover them with end-to-end tests.
 - **End-to-end:** Playwright or Cypress against `next build && next start`.
@@ -848,7 +902,7 @@ Combine a `<form action={serverAction}>`, server-side validation (Zod), `useActi
 
 ## Production and Operations
 
-### 42. How do you deploy a Next.js app?
+### 41. How do you deploy a Next.js app?
 
 - **Vercel:** zero-config, supports all features (ISR, PPR, image optimization, edge).
 - **Node server:** `next build` then `next start`.
@@ -876,28 +930,29 @@ CMD ["node", "server.js"]
 
 When self-hosting multiple instances, configure a shared cache handler so ISR and `"use cache"` data stay consistent.
 
-### 43. How do you secure a Next.js application?
+### 42. How do you secure a Next.js application?
 
-- Validate and authorize inside every Server Action and Route Handler (they are public endpoints).
-- Keep secrets in server-only env variables. Use the `server-only` package.
-- Do not pass full DB records to Client Components. Pass only the fields needed (props are visible in the RSC payload).
-- Set security headers (CSP, `X-Frame-Options`, `Strict-Transport-Security`) via `headers()` in config or `proxy.ts`. Use nonces for strict CSP.
+Next.js-specific measures (general concepts are in the [Application Security guide](../security/README.md)):
+
+- Validate and authorize inside every Server Action and Route Handler, because they are public endpoints (questions 18 and 34).
+- Keep secrets in server-only env variables and import the `server-only` package in modules that use them (question 24).
+- Do not pass full DB records to Client Components. Pass only the fields needed, because props are visible in the RSC payload.
+- Set security headers (CSP, `X-Frame-Options`, `Strict-Transport-Security`) via `headers()` in config or `proxy.ts`. Use nonces for strict CSP. See [Security question 8](../security/README.md#8-what-is-content-security-policy-csp-and-what-are-trusted-types) and [question 15](../security/README.md#15-which-security-headers-should-a-web-application-send).
 - Server Actions compare the `Origin` and `Host` headers as CSRF protection. Configure `serverActions.allowedOrigins` if behind a proxy.
 - Keep Next.js and React updated. Security patches are released regularly.
-- Use cookies with `httpOnly`, `secure`, and `sameSite`.
 
-### 44. How do you implement internationalization (i18n)?
+### 43. How do you implement internationalization (i18n)?
 
 The App Router has no built-in i18n routing (the Pages Router did). Common approach: a `[locale]` dynamic segment, locale detection and redirect in `proxy.ts` (from the `Accept-Language` header or a cookie), and a library such as `next-intl` or `react-intl` for messages, formatting and plurals. Use `generateStaticParams` to pre-render each locale, and `hreflang` alternates in metadata.
 
-### 45. How do you add observability?
+### 44. How do you add observability?
 
 - `instrumentation.ts` with a `register()` function runs once on server start. Use it to initialize OpenTelemetry, Sentry or Datadog.
 - Next.js emits OpenTelemetry spans for rendering and fetches.
 - `onRequestError` in `instrumentation.ts` reports server errors.
 - `useReportWebVitals` collects Core Web Vitals from the client.
 
-### 46. How do you migrate from the Pages Router to the App Router?
+### 45. How do you migrate from the Pages Router to the App Router?
 
 Both routers work together, so migrate incrementally:
 
@@ -909,7 +964,7 @@ Both routers work together, so migrate incrementally:
 6. Add `'use client'` to components that use hooks or browser APIs. Move context providers into a Client Component wrapper.
 7. Run the official codemods: `npx @next/codemod@latest`.
 
-### 47. What changed in Next.js 15 and 16?
+### 46. What changed in Next.js 15 and 16?
 
 **Next.js 15**
 - `params`, `searchParams`, `cookies()`, `headers()` became asynchronous.
@@ -930,7 +985,7 @@ Both routers work together, so migrate incrementally:
 
 ## Scenario-Based Questions
 
-### 48. A page you expected to be static is rendering dynamically. How do you debug it?
+### 47. A page you expected to be static is rendering dynamically. How do you debug it?
 
 1. Run `next build` and read the route table. `○` means static, `ƒ` means dynamic (and `◐` partial prerender).
 2. Search the route and its layouts for dynamic APIs: `cookies()`, `headers()`, `searchParams`, `connection()`, `draftMode()`.
@@ -938,16 +993,16 @@ Both routers work together, so migrate incrementally:
 4. If a deep component needs request data, wrap it in `<Suspense>` so the rest of the page stays static (PPR / Cache Components).
 5. Check third-party libraries that read headers or cookies internally.
 
-### 49. Build a protected dashboard with login
+### 48. Build a protected dashboard with login
 
 - `app/login/page.tsx` with a form bound to a Server Action that validates credentials, creates a session and sets an `httpOnly` cookie.
 - `proxy.ts` redirects requests without a session cookie from `/dashboard/*` to `/login`.
-- A `verifySession()` helper in a Data Access Layer is called by every dashboard Server Component and Server Action.
+- A `verifySession()` helper in a Data Access Layer (see [question 34](#34-how-do-you-implement-authentication-and-authorization)) is called by every dashboard Server Component and Server Action.
 - Role checks happen in the data layer, not only the UI.
 - `app/dashboard/loading.tsx` and `error.tsx` provide loading and error UI.
 - Log out through a Server Action that deletes the cookie and redirects.
 
-### 50. The LCP on a product page is slow. What do you do?
+### 49. The LCP on a product page is slow. What do you do?
 
 1. Identify the LCP element (usually the hero image) with Lighthouse or Chrome DevTools.
 2. Use `next/image` with correct `sizes`, and `preload`/`priority` for that image only.
@@ -958,7 +1013,7 @@ Both routers work together, so migrate incrementally:
 7. Self-host fonts with `next/font` and load third-party scripts with `afterInteractive` or `lazyOnload`.
 8. Verify with real-user data, not only lab tests.
 
-### 51. Design caching and revalidation for an e-commerce catalog
+### 50. Design caching and revalidation for an e-commerce catalog
 
 - Product listing and detail pages: cache with `"use cache"`, `cacheLife('hours')` and `cacheTag('products')`, `cacheTag(`product-${id}`)`.
 - Pre-render popular products with `generateStaticParams`. Others render on first request.
@@ -967,7 +1022,7 @@ Both routers work together, so migrate incrementally:
 - Cart and user data are dynamic, read from cookies outside cached functions.
 - A webhook Route Handler from the inventory system triggers revalidation.
 
-### 52. Implement search with debounce and URL state
+### 51. Implement search with debounce and URL state
 
 ```tsx
 // app/products/search.tsx
@@ -1005,7 +1060,7 @@ export default async function Page({
 
 The URL is the source of truth, so results are shareable, bookmarkable and server-rendered. Wrap the component using `useSearchParams` in `<Suspense>` for static routes.
 
-### 53. How would you implement infinite scroll?
+### 52. How would you implement infinite scroll?
 
 Render the first page on the server. A Client Component holds the loaded items, uses an `IntersectionObserver` sentinel, and calls a Server Action (or Route Handler) that returns the next page by cursor. Prefer cursor pagination over offset for stable results. Alternatively use TanStack Query's `useInfiniteQuery`, seeding it with server-fetched initial data.
 

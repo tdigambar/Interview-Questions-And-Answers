@@ -2,6 +2,8 @@
 
 HTML fundamentals, accessibility, forms, performance and modern platform features for frontend interviews.
 
+**Related:** [Web Performance and Frontend Tooling](../web-performance/README.md) · [CSS](../css/README.md)
+
 ## Table of Contents
 
 - [Basic Level](#basic-level)

@@ -15,15 +15,16 @@ Topic-wise interview questions with answers, code samples, and runnable programs
 
 | Topic | Guide | Notes |
 |-------|-------|-------|
-| JavaScript | [javascript/](javascript/README.md) | Language concepts, plus [programming problems](javascript/programs.md) and a [vanilla todo example](javascript/examples/todo-list-vanilla.js) |
+| JavaScript | [javascript/](javascript/README.md) | Core language, [async and the event loop](javascript/async.md), [browser APIs](javascript/browser-apis.md), [programming problems](javascript/programs.md), and a [vanilla todo example](javascript/examples/todo-list-vanilla.js) |
 | TypeScript | [typescript/](typescript/README.md) | Type system, tooling, TypeScript 5 to 7 |
-| React | [react/](react/README.md) | Core React, React 19, plus [microfrontends](react/microfrontends.md) and [examples](react/examples/) |
+| React | [react/](react/README.md) | Core React, [hooks](react/hooks.md), [performance](react/performance.md), [React 19](react/react-19.md), [microfrontends](react/microfrontends.md), and [examples](react/examples/) |
 | Next.js | [next/](next/README.md) | App Router, Server Components, caching, Next.js 16 |
 | TanStack Query | [react-query/](react-query/README.md) | Server state management (v5) |
 | Redux | [redux/](redux/README.md) | Redux Toolkit and RTK Query |
 | HTML | [html/](html/README.md) | Semantics, accessibility, performance |
 | CSS | [css/](css/README.md) | Layout, cascade, modern CSS |
 | Tailwind CSS | [tailwind/](tailwind/README.md) | Tailwind v4 |
+| Web performance | [web-performance/](web-performance/README.md) | Rendering pipeline, Core Web Vitals, caching, bundling, Vite vs webpack, PWA |
 
 ### Backend
 
@@ -72,6 +73,7 @@ Topic-wise interview questions with answers, code samples, and runnable programs
 ├── aws/dynamodb.md            # Extra guides sit next to the main one
 ├── java/hibernate.md
 ├── javascript/
+│   ├── async.md, browser-apis.md
 │   ├── programs.md            # Coding problems with solutions
 │   └── examples/
 ├── node/
@@ -79,7 +81,9 @@ Topic-wise interview questions with answers, code samples, and runnable programs
 │   ├── libuv-samples/         # Event loop and libuv demos (npm project)
 │   ├── sse-server/            # Server-Sent Events example
 │   └── todoApplication/       # Express + MongoDB API with tests
+├── web-performance/           # Rendering, Web Vitals, caching, tooling
 └── react/
+    ├── hooks.md, performance.md, react-19.md
     ├── microfrontends.md
     └── examples/              # Timer, SSE client, optimized todo list
 ```

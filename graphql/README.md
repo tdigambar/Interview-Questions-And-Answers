@@ -2,6 +2,8 @@
 
 Questions and answers on GraphQL, ordered from basic to advanced. Server examples use Node.js with Apollo Server 4 or later (`@apollo/server`) and GraphQL Yoga. Both `apollo-server` (v3 and earlier) and `subscriptions-transport-ws` are deprecated and no longer used here.
 
+Related: general security concepts (authentication, authorization, API security, rate limiting, CORS and CSRF) are in the [Application Security guide](../security/README.md). The GraphQL answers below cover only what is specific to GraphQL.
+
 ## Table of Contents
 
 - [Basic](#basic)
@@ -411,6 +413,8 @@ Name mutations by action (`createUser`, `archivePost`) and make them idempotent 
 
 ### 15. How do you implement authentication and authorization?
 
+This answer shows the GraphQL implementation. For authentication versus authorization, token handling and access-control models (RBAC, ABAC), see the [Application Security guide](../security/README.md#6-what-is-the-difference-between-authentication-and-authorization).
+
 **Authentication** happens before execution, typically in the HTTP layer. Put the verified user in the context.
 
 ```javascript
@@ -513,7 +517,7 @@ The in-memory pub/sub works for one process only. With several instances, use a 
 
 ### 18. How do you secure a GraphQL API?
 
-GraphQL lets clients write arbitrary queries, so limit what they can ask for.
+GraphQL lets clients write arbitrary queries, so limit what they can ask for. These are the GraphQL-specific threats. General API security (authentication, object-level authorization, rate limiting, input validation) is in [Security question 31](../security/README.md#31-how-do-you-secure-an-api), and BOLA/IDOR applies to resolvers too ([question 32](../security/README.md#32-what-are-bola-and-idor-and-how-do-you-prevent-them)).
 
 - **Depth limit**: reject deeply nested queries (for example `graphql-depth-limit`).
 - **Complexity or cost limit**: assign costs to fields and lists and reject queries above a budget (`graphql-query-complexity`). Always cap list sizes (`first`/`limit`).
@@ -522,7 +526,7 @@ GraphQL lets clients write arbitrary queries, so limit what they can ask for.
 - **Batching and alias abuse**: limit the number of operations per batch and the number of aliases, which can multiply expensive fields or brute-force logins.
 - **Introspection**: Apollo Server 4 and later disables it when `NODE_ENV=production`. Disabling it is not a security boundary. Authorization is. Field suggestions ("Did you mean...") can also leak schema details.
 - **Persisted queries or operation allowlists** for first-party clients (question 19).
-- **CSRF**: Apollo Server 4 enables CSRF prevention by default. It blocks "simple" requests that lack a preflight-triggering header.
+- **CSRF**: Apollo Server 4 enables CSRF prevention by default. It blocks "simple" requests that lack a preflight-triggering header. For CSRF in general, see [Security question 9](../security/README.md#9-what-is-csrf-and-how-do-you-prevent-it).
 - **Error masking** (question 13) and **input validation**.
 
 ```javascript

@@ -1,6 +1,6 @@
 # Design Patterns - Interview Guide
 
-> Related: [SOLID Principles](../solid/README.md) · [OOP](../oop/README.md) · [System Design](../system-design/README.md)
+> Related: [SOLID Principles](../solid/README.md) · [OOP](../oop/README.md) · [System Design](../system-design/README.md) · [Microservices](../microservices/README.md)
 
 A design pattern is a named, reusable solution to a recurring design problem, described by its intent, structure, and trade-offs. This guide covers the 23 Gang of Four (GoF) patterns, modern application and distributed-systems patterns (dependency injection, repository, CQRS, circuit breaker, saga, outbox, and others), and common anti-patterns. Each pattern lists its intent, when to use it, when not to, an example, trade-offs, and a real-world use. Examples are modern JavaScript or TypeScript (ES modules, `#private` fields, closures) and were run on Node 24.
 
@@ -138,6 +138,7 @@ console.log(logger.lines);
 
 **Trade-offs.**
 - Hidden dependency: prefer passing the instance in (see [Dependency Injection](#26-dependency-injection)) and let the composition root create one.
+- In Java, use an enum or the holder idiom for a thread-safe singleton ([Java: thread-safe Singleton](../java/README.md#38-how-do-you-implement-a-thread-safe-singleton)).
 - One per module graph, not per machine: duplicate package versions, bundler duplicates, worker threads, and cluster processes each get their own copy.
 - Tests need a reset hook or a fresh module registry.
 
@@ -934,7 +935,9 @@ console.log(['pear', 'fig', 'apple'].sort((a, b) => a.length - b.length));
 
 **Trade-offs.** Removes conditionals and isolates algorithms for testing. Clients must know which strategy to choose, and trivial cases do not need the abstraction.
 
-**State vs Strategy.** Both delegate to a swappable object. A strategy is chosen by the client and strategies do not know each other. State objects change themselves as the context transitions.
+**State vs Strategy.** See [the comparison](#39-what-is-the-difference-between-strategy-and-state).
+
+**Strategy and OCP.** Strategy is one way to meet the Open/Closed Principle: new behavior is a new strategy, not an edit to the caller. See [OCP vs Strategy](../solid/README.md#17-what-is-the-difference-between-ocp-and-the-strategy-pattern) and the [OCP violation and fix](../solid/README.md#2-openclosed-principle-ocp).
 
 **Real-world.** Passport.js authentication strategies, `Array.sort` comparators, retry back-off policies, compression algorithm selection.
 
@@ -1051,7 +1054,7 @@ These are not in the GoF catalogue. They come from enterprise application archit
 
 **Intent.** An object receives its collaborators from the outside instead of creating or looking them up itself.
 
-**Use when.** A class talks to I/O, time, randomness, or third-party services, and you want to test it in isolation or swap implementations (see [DIP](../solid/README.md)).
+**Use when.** A class talks to I/O, time, randomness, or third-party services, and you want to test it in isolation or swap implementations. DI is the technique. The principle behind it is the [Dependency Inversion Principle](../solid/README.md#5-dependency-inversion-principle-dip), and [DIP vs DI vs IoC](../solid/README.md#6-how-do-dip-dependency-injection-and-ioc-differ) explains how they differ.
 
 **Do not use when.** The dependency is a pure function or stable value with no reason to vary. Do not inject `Math.max`.
 
@@ -1192,7 +1195,15 @@ console.log(db.tables.get('orders')?.has('o2')); // false
 
 **Use when.** Read and write needs differ sharply (complex write rules, many denormalized read views), reads vastly outnumber writes, or you scale and secure the two sides independently.
 
-**Do not use when.** The domain is plain CRUD. The split brings two models, projections, and often eventual consistency. CQRS is not the same as event sourcing, and you can adopt either one alone.
+**Do not use when.** The domain is plain CRUD. The split brings two models, projections, and often eventual consistency. A single database with read replicas or views often suffices. CQRS is not the same as event sourcing, and you can adopt either one alone.
+
+```mermaid
+flowchart LR
+    C[Client] -->|command| W[Write model] --> WDB[(Write DB)]
+    WDB -->|events / CDC| P[Projector]
+    P --> RDB[(Read DB: denormalized)]
+    C -->|query| RDB
+```
 
 ```ts
 // Write side: validates and records the fact
@@ -1220,7 +1231,7 @@ console.log(getRevenue('acme')); // 150
 
 When projections are updated asynchronously, a query right after a command can return stale data. Design the UI and API for that (return the new id, poll, or read from the write model for the user's own changes).
 
-**Trade-offs.** Independent scaling and read models shaped for each screen, at the cost of more code, eventual consistency, and operational complexity (projection rebuilds, versioned events).
+**Trade-offs.** Independent scaling and read models shaped for each screen, at the cost of more code, eventual consistency (read-your-writes needs special handling), duplicated data, and operational complexity (projection rebuilds, versioned events). Across services, a read model fed by events also avoids joins over data that other services own (see [CQRS in microservices](../microservices/README.md#22-what-is-cqrs)).
 
 **Real-world.** Reporting dashboards fed by event projections, search indexes (Elasticsearch) as read models, MediatR command/query handlers in .NET.
 
@@ -1232,7 +1243,7 @@ When projections are updated asynchronously, a query right after a command can r
 
 **Do not use when.** The caller needs an immediate response (use request/response), or strict ordering and exactly-once processing are required but the broker cannot provide them.
 
-**Observer vs Pub/Sub.** In [Observer Pattern](#21-observer-pattern) the subject holds references to observers, usually in one process and called synchronously. In pub/sub a broker holds subscriptions, delivery is often asynchronous, and producer and consumer may run on different machines.
+**Observer vs Pub/Sub.** See [the comparison](#40-what-is-the-difference-between-observer-and-pubsub).
 
 ```ts
 type Handler<T> = (message: T) => void | Promise<void>;
@@ -1304,6 +1315,8 @@ class LegacyCustomerDirectory implements CustomerDirectory {
 console.log(await new LegacyCustomerDirectory().find('42'));
 ```
 
+**Forms.** Adapters and facades that map DTOs to domain objects, or an event translator that converts an external system's messages into your own domain events. In DDD terms, it is one way to realize a boundary in a context map (see [bounded contexts](../microservices/README.md#30-what-are-bounded-contexts-and-how-does-ddd-help-find-service-boundaries)).
+
 **Trade-offs.** Protects the domain and localizes change when the legacy system is replaced. It is extra code to build and maintain, and translation can lose information if the models do not map cleanly.
 
 **Real-world.** Wrapping a mainframe or ERP during a migration, translating a payment provider's webhooks into domain events.
@@ -1316,7 +1329,16 @@ console.log(await new LegacyCustomerDirectory().find('42'));
 
 **Do not use when.** Calls are local and cheap, or failures are caused by bad input (a 4xx) rather than dependency health. Combine with timeouts, bounded retries with jitter, and fallbacks. A breaker alone does not time out slow calls.
 
-**States.** *Closed*: calls pass and failures are counted. *Open*: calls fail immediately until a reset timeout elapses. *Half-open*: a trial call is allowed. Success closes the circuit and failure reopens it.
+**States.** *Closed*: calls pass and failures are counted. *Open*: calls fail immediately (or return a fallback) until a reset timeout elapses. *Half-open*: a few trial calls are allowed. Success closes the circuit and failure reopens it.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Closed
+    Closed --> Open: failure rate over threshold
+    Open --> HalfOpen: wait duration elapsed
+    HalfOpen --> Closed: trial calls succeed
+    HalfOpen --> Open: trial calls fail
+```
 
 ```ts
 type State = 'closed' | 'open' | 'half-open';
@@ -1371,7 +1393,32 @@ time = 1500; healthy = true;
 console.log(await breaker.call(), breaker.state); // ok closed
 ```
 
-**Trade-offs.** Prevents cascading failures and gives the dependency room to recover. Thresholds need tuning, a fallback or error response must be designed, and per-instance state means each process trips independently.
+**Library example (Java, Resilience4j with Spring Boot 3).**
+
+```java
+@CircuitBreaker(name = "inventory", fallbackMethod = "fallback")
+@TimeLimiter(name = "inventory")
+public CompletableFuture<Stock> getStock(String sku) {
+    return CompletableFuture.supplyAsync(() -> inventoryClient.get(sku));
+}
+
+private CompletableFuture<Stock> fallback(String sku, Throwable t) {
+    return CompletableFuture.completedFuture(Stock.unknown(sku));
+}
+```
+
+```yaml
+resilience4j:
+  circuitbreaker:
+    instances:
+      inventory:
+        slidingWindowSize: 20
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 3
+```
+
+**Trade-offs.** Prevents cascading failures and gives the dependency room to recover. Thresholds need tuning, a fallback or error response must be designed, and per-instance state means each process trips independently. For where it sits with timeouts, retries, and bulkheads in a service-to-service call, see [Circuit breaker in microservices](../microservices/README.md#9-what-is-the-circuit-breaker-pattern).
 
 **Real-world.** Resilience4j (Java), Polly (.NET), `opossum` (Node), Envoy and Istio outlier detection. Netflix Hystrix popularized the pattern and is now in maintenance mode.
 
@@ -1392,6 +1439,19 @@ console.log(await breaker.call(), breaker.state); // ok closed
 | Visibility | Hard to see the whole flow | One place describes the flow |
 | Good for | Few steps, few participants | Many steps, branching, timeouts |
 | Risk | Cyclic event dependencies, hard debugging | Coordinator can grow into a god service |
+
+```mermaid
+sequenceDiagram
+    participant O as Order Saga
+    participant P as Payment
+    participant I as Inventory
+    O->>P: ChargePayment
+    P-->>O: Charged
+    O->>I: ReserveStock
+    I-->>O: OutOfStock
+    O->>P: RefundPayment (compensation)
+    O->>O: Mark order rejected
+```
 
 ```ts
 interface Step<C> {
@@ -1428,15 +1488,16 @@ console.log(result); // compensated
 ```
 
 **Design rules.**
-- Make every step and compensation idempotent, because messages are retried and duplicated.
-- Persist saga state so a crashed coordinator can resume.
+- Make every step and compensation idempotent and retryable, because messages are retried and duplicated.
+- Persist saga state so a crashed coordinator can resume (workflow engines do this for you).
+- Compensations must always be possible. A compensation is a business undo (`RefundPayment` for `ChargePayment`), not a database rollback.
 - Put the step that is hard to undo (charging a card, sending an email) late, or make it the pivot after which the saga can only move forward.
 - Handle missing isolation with semantic locks (a `PENDING` status), commutative updates, or re-reads.
 - Combine with the [Outbox Pattern](#34-outbox-pattern) so state changes and events are published reliably.
 
 **Trade-offs.** Works across services and databases. Compensation logic is hard to write correctly, and users can observe intermediate states.
 
-**Real-world.** Travel booking (flight, hotel, car), order fulfillment, workflow engines such as Temporal, AWS Step Functions, and Camunda.
+**Real-world.** Travel booking (flight, hotel, car), order fulfillment, workflow engines and frameworks such as Temporal, AWS Step Functions, Camunda, Axon, MassTransit, and Spring State Machine. For the microservices view (service boundaries, 2PC as the alternative), see [Saga in microservices](../microservices/README.md#12-what-is-the-saga-pattern).
 
 ### 34. Outbox Pattern
 
@@ -1447,6 +1508,13 @@ console.log(result); // compensated
 **Use when.** A service must change its data and announce it (sagas, [CQRS (Command Query Responsibility Segregation)](#29-cqrs-command-query-responsibility-segregation) projections, integration events) without losing or inventing events.
 
 **Do not use when.** Losing an event is acceptable, or the datastore is also the broker (for example it supports transactional publish natively).
+
+```mermaid
+flowchart LR
+    S[Service] -->|one transaction| DB[(Business tables + outbox)]
+    DB --> R[Relay: CDC or poller]
+    R --> B[[Broker]]
+```
 
 ```ts
 type Event = { id: string; type: string; payload: unknown; sent: boolean };
@@ -1483,9 +1551,19 @@ await relay(consumer, true).catch((e: Error) => console.log(e.message));
 await relay(consumer); // retries the unsent event
 ```
 
-Alternatives to a polling relay: change data capture on the outbox table (for example Debezium reading the database log) or a transaction-log tailing process.
+The same idea in SQL, with `gen_random_uuid()` (PostgreSQL) generating the event id:
 
-**Trade-offs.** Reliable publishing without distributed transactions. Needs a relay process, duplicate handling in consumers, outbox table cleanup, and adds latency.
+```sql
+BEGIN;
+UPDATE orders SET status = 'CONFIRMED' WHERE id = 42;
+INSERT INTO outbox (id, aggregate_id, type, payload, created_at)
+VALUES (gen_random_uuid(), '42', 'OrderConfirmed', '{"orderId":42}', now());
+COMMIT;
+```
+
+Alternatives to a polling relay: change data capture on the outbox table (for example Debezium reading the database log) or a transaction-log tailing process. Delivery is at-least-once, so the event `id` is the deduplication key. The mirror image is an *inbox* table: the consumer records processed message IDs (unique constraint) in the same transaction as its business change and skips duplicates. See [idempotency](../system-design/README.md#15-what-is-idempotency-and-how-do-you-implement-it).
+
+**Trade-offs.** Reliable publishing without distributed transactions. Needs a relay process, duplicate handling in consumers, outbox table cleanup, and adds latency. See [Outbox in microservices](../microservices/README.md#13-what-is-the-transactional-outbox-pattern) for how it combines with sagas and brokers.
 
 **Real-world.** Debezium outbox connector, Kafka-based microservices, MassTransit and NServiceBus outbox features.
 
@@ -1526,8 +1604,10 @@ console.log(route('/billing/9', 'u1'));  // legacy (not migrated)
 console.log(route('/orders/7', 'u1'));   // new or legacy, but always the same for u1
 ```
 
+**Steps.** Put a facade in front, pick a slice with clear boundaries, build it as a new service, route traffic to it (a canary or shadow traffic helps compare), migrate its data, then remove the old code. For the microservices view, see [Strangler fig in microservices](../microservices/README.md#28-what-is-the-strangler-fig-pattern).
+
 **Data is the hard part.**
-- Avoid dual writes from the application. Use [Outbox Pattern](#34-outbox-pattern) events or change data capture to keep both sides in sync.
+- Avoid dual writes from the application. Use [Outbox Pattern](#34-outbox-pattern) events or change data capture to keep both sides in sync (or dual-run until cutover).
 - Use an [Anti-Corruption Layer](#31-anti-corruption-layer) so the new model is not shaped by the legacy schema.
 - Compare responses in shadow mode (send to both, return the legacy response, log differences) before switching.
 - Use *branch by abstraction* for seams inside a codebase, where there is no network boundary to route on.
@@ -1584,7 +1664,7 @@ Both delegate behavior to a swappable object. In Strategy the client picks the a
 
 ### 40. What is the difference between Observer and Pub/Sub?
 
-Observer: the subject holds observers directly, usually in one process and synchronously. Pub/Sub: a broker decouples publishers and subscribers, so they need not know each other, share a process, or run at the same time. Pub/Sub brings delivery semantics (at-least-once, ordering) that Observer does not.
+In the [Observer Pattern](#21-observer-pattern) the subject holds references to its observers directly, usually in one process, and calls them synchronously. In [Pub/Sub](#30-pubsub-pattern) a broker holds the subscriptions, delivery is often asynchronous, and publishers and subscribers need not know each other, share a process or machine, or run at the same time. Pub/Sub brings delivery semantics (at-least-once, ordering) that Observer does not.
 
 ### 41. Which GoF patterns are unnecessary in modern JavaScript?
 

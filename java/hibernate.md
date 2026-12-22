@@ -476,7 +476,7 @@ public class BatchInsert {
 
 ### 23. How should you implement `equals()` and `hashCode()` on entities?
 
-Entities live in `Set`s, in the persistence context, and in collections, so identity matters. Options:
+Entities live in `Set`s, in the persistence context, and in collections, so identity matters. (The general contract is in [equals and hashCode](README.md#10-what-is-the-contract-between-equals-and-hashcode).) Options:
 
 - Use a **business key** (`@NaturalId`, such as an email or SKU) that is immutable and unique.
 - Use the **ID**, but handle the transient case: before `persist`, the ID may be `null`, and the hash code must not change after assignment. A common pattern is a constant `hashCode()` (`getClass().hashCode()`) with an `equals` that compares non-null IDs. The cost is that all entities in a `HashSet` collide.

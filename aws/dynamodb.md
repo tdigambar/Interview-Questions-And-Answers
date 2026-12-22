@@ -1,6 +1,6 @@
 # AWS DynamoDB Interview Questions and Answers
 
-A deep dive into Amazon DynamoDB: data model, capacity, indexes, consistency, data modeling and operations. For general AWS topics, see [README.md](./README.md).
+A deep dive into Amazon DynamoDB: data model, capacity, indexes, consistency, data modeling and operations. For general AWS topics, see [README.md](./README.md). Related: [SQL](../sql/README.md) (locking and transactions), [MongoDB](../mongodb/README.md) (another document database), [Application Security](../security/README.md).
 
 ## Table of Contents
 
@@ -270,7 +270,7 @@ except ClientError as e:
 
 ### 16. What is optimistic locking?
 
-Store a `version` attribute. Read the item, then update with a condition that the version is unchanged, and increment it. If another writer got there first, the condition fails and you re-read and retry.
+This is the DynamoDB form of optimistic locking. For the SQL form (version column, row locks) see [SQL question 32](../sql/README.md#32-what-are-pessimistic-and-optimistic-locking). Store a `version` attribute. Read the item, then update with a condition that the version is unchanged, and increment it. If another writer got there first, the condition fails and you re-read and retry.
 
 ```python
 item = table.get_item(Key={"id": "123"})["Item"]

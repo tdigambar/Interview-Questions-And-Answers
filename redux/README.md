@@ -1,6 +1,8 @@
 # Redux Interview Questions and Answers
 
-Interview questions on Redux, written for Redux Toolkit (RTK 2.x) with React-Redux 9 and TypeScript. RTK is the official way to write Redux today. Hand-written action types and `createStore` appear only as legacy background.
+Interview questions on Redux, written for Redux Toolkit (RTK 2.x) with React-Redux 9 and TypeScript. RTK is the official way to write Redux today.
+
+Related: [TanStack Query](../react-query/README.md) is the main alternative to RTK Query, and [Next.js](../next/README.md) covers server rendering and caching in the framework. Generic caching theory is in [System Design question 5](../system-design/README.md#5-what-are-the-caching-strategies-and-how-do-you-invalidate-a-cache). Hand-written action types and `createStore` appear only as legacy background.
 
 ## Table of Contents
 
@@ -364,7 +366,7 @@ Keep one store per app, state minimal and serializable, and derive everything el
 
 ### 18. What should go in Redux and what should stay local?
 
-Put state in Redux when many distant components need it, it changes in complex ways, or you want the action history for debugging. Keep it local (`useState`) when it belongs to one component, such as form input or open and closed flags. Server data belongs in a server-state cache such as RTK Query or TanStack Query, not in hand-written slices.
+Put state in Redux when many distant components need it, it changes in complex ways, or you want the action history for debugging. Keep it local (`useState`) when it belongs to one component, such as form input or open and closed flags. Server data belongs in a server-state cache such as RTK Query or TanStack Query, not in hand-written slices (see [TanStack Query vs Redux](../react-query/README.md#10-tanstack-query-vs-redux-what-is-the-difference) and [question 28](#28-redux-vs-context-vs-zustand-when-should-you-use-which)).
 
 ### 19. How do you test Redux code?
 
@@ -458,7 +460,7 @@ addPost: build.mutation<Post, Partial<Post>>({
 }),
 ```
 
-Unused cache entries are removed after `keepUnusedDataFor` (60 seconds by default). Options like `refetchOnFocus`, `refetchOnReconnect` and `pollingInterval` control refetching.
+Unused cache entries are removed after `keepUnusedDataFor` (60 seconds by default). This is the RTK Query counterpart of TanStack Query's `gcTime`. Options like `refetchOnFocus`, `refetchOnReconnect` and `pollingInterval` control refetching.
 
 ### 23. How do you do an optimistic update with RTK Query?
 
@@ -542,7 +544,7 @@ export default function StoreProvider({ children }: { children: React.ReactNode 
 }
 ```
 
-Server Components cannot read the store. Fetch data there and pass it as initial state or props.
+Server Components cannot read the store. Fetch data there and pass it as initial state or props. TanStack Query follows the same per-request rule for its `QueryClient` ([question 25](../react-query/README.md#25-how-do-you-do-ssr-and-hydration-nextjs)).
 
 ### 27. Why does a component re-render too often, and how do you fix it?
 

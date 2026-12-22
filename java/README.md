@@ -2,7 +2,7 @@
 
 Core Java questions, ordered from basic to advanced, with short examples. Code targets Java 21 or later unless a question says otherwise. At the time of writing, Java 25 (September 2025) is the latest LTS release, and Java 21 and 17 are still widely deployed LTS lines.
 
-Related: [Hibernate and JPA questions](hibernate.md).
+Related: [Hibernate and JPA questions](hibernate.md) · [OOP concepts](../oop/README.md) · [Design Patterns](../design-patterns/README.md)
 
 ## Table of Contents
 
@@ -175,22 +175,22 @@ public class Var {
 
 ### 6. What are the four pillars of OOP?
 
+The language-neutral explanations (with TypeScript examples) are in [OOP](../oop/README.md). In Java terms:
+
 - **Encapsulation:** keep state private and expose behavior through methods.
-- **Inheritance:** a subclass reuses and specializes a superclass (`extends`). Prefer composition over inheritance when the relationship is not truly "is-a".
+- **Inheritance:** a subclass reuses and specializes a superclass (`extends`). Prefer [composition over inheritance](../oop/README.md#5-why-prefer-composition-over-inheritance) when the relationship is not truly "is-a".
 - **Polymorphism:** one type, many implementations. Overriding is resolved at run time, overloading at compile time.
 - **Abstraction:** expose what a type does through abstract classes and interfaces, and hide how.
 
 ### 7. What is the difference between an abstract class and an interface?
 
-| | Abstract class | Interface |
-|---|---|---|
-| Inheritance | A class extends one | A class implements many |
-| State | Instance fields allowed | Only `public static final` constants |
-| Constructors | Yes | No |
-| Methods | Abstract and concrete, any access | Abstract, `default`, `static`, and `private` (Java 9+) |
-| Use | Shared state and partial implementation | A capability or contract |
+The language-neutral comparison (shared state vs shared capability, "start with an interface") is in [OOP: abstract class vs interface](../oop/README.md#8-what-is-the-difference-between-an-abstract-class-and-an-interface). The Java specifics:
 
-Interfaces can be `sealed` to restrict implementors (see question 23). An interface with exactly one abstract method is a functional interface and can be the target of a lambda.
+- A class extends one class (abstract or not) and implements many interfaces.
+- An abstract class can have instance fields, constructors, and members with any access level. An interface has no instance state, only `public static final` constants, and no constructors.
+- An interface can have abstract methods, `default` methods (Java 8+), `static` methods, and `private` methods (Java 9+). Conflicting `default` methods from two interfaces must be resolved explicitly in the implementing class.
+- Interfaces can be `sealed` to restrict implementors (see [sealed classes](#23-what-are-sealed-classes-pattern-matching-and-switch-expressions)).
+- An interface with exactly one abstract method is a functional interface and can be the target of a lambda.
 
 ```java
 interface Greeter {
@@ -218,7 +218,9 @@ public class Abstraction {
 ### 8. What is the difference between overloading and overriding?
 
 - **Overloading:** same method name, different parameter lists, in the same class or hierarchy. Chosen at compile time from the static types of the arguments. The return type alone cannot distinguish overloads.
-- **Overriding:** a subclass replaces an inherited instance method with the same signature. Chosen at run time from the object's actual class. The return type may be covariant, the access cannot be narrower, and `static`, `private`, and `final` methods cannot be overridden. Always add `@Override`.
+- **Overriding:** a subclass replaces an inherited instance method with the same signature. Chosen at run time from the object's actual class. The return type may be covariant, the access cannot be narrower, and `static`, `private`, and `final` methods cannot be overridden (a same-named `static` method in a subclass hides the parent's method instead). Instance methods are virtual by default. Always add `@Override`.
+
+The concept across languages (and why JavaScript has no overloading) is in [OOP: overriding vs overloading](../oop/README.md#7-what-is-the-difference-between-method-overriding-and-overloading).
 
 ```java
 class Animal {
@@ -285,7 +287,7 @@ public class Resources {
 
 - `equals` must be reflexive, symmetric, transitive, consistent, and `x.equals(null)` must be `false`.
 - Equal objects must have equal hash codes. Unequal objects may share a hash code, but collisions slow down hash-based collections.
-- If you override one, override the other, and use the same fields in both.
+- If you override one, override the other, and use the same fields in both. (Equality in general, including JavaScript and Python, is in [OOP: object equality](../oop/README.md#16-how-should-object-equality-be-defined).)
 - Do not use mutable fields in a key. If they change after insertion, the object is lost in `HashMap`/`HashSet`.
 
 Use `Objects.equals` and `Objects.hash`, or use a `record`, which generates both.
@@ -356,7 +358,7 @@ public class Lru<K, V> extends LinkedHashMap<K, V> {
 
 ### 13. How do you create immutable classes and collections?
 
-An immutable class has `final` fields, no setters, a `final` class (or private constructor), and defensive copies of mutable inputs and outputs. Immutable objects are inherently thread-safe and safe to share.
+An immutable class has `final` fields, no setters, a `final` class (or private constructor), and defensive copies of mutable inputs and outputs. Immutable objects are inherently thread-safe and safe to share. The general benefits and costs are in [OOP: immutability](../oop/README.md#14-what-is-immutability-and-why-does-it-matter).
 
 `List.of`, `Set.of`, `Map.of` (Java 9+) create unmodifiable collections that reject `null` and throw `UnsupportedOperationException` on changes. `List.copyOf` makes an unmodifiable copy. `Collections.unmodifiableList` is only a read-only view of a list that may still change underneath. `Stream.toList()` (Java 16+) also returns an unmodifiable list.
 
@@ -970,7 +972,7 @@ Native serialization (`Serializable`) is a security and maintenance risk. Deseri
 
 ### 38. How do you implement a thread-safe Singleton?
 
-Prefer to let a DI container manage single instances. Without a container, the simplest safe options are an enum or the initialization-on-demand holder idiom. Class initialization is guaranteed thread-safe by the JVM, and the holder is lazy.
+Prefer to let a DI container manage single instances (see [Dependency Injection](../design-patterns/README.md#26-dependency-injection)). For when a singleton is appropriate and why it is often harmful, see [Singleton Pattern](../design-patterns/README.md#3-singleton-pattern). Without a container, the simplest safe options are an enum or the initialization-on-demand holder idiom. Class initialization is guaranteed thread-safe by the JVM, and the holder is lazy.
 
 ```java
 public class Singletons {

@@ -1,5 +1,7 @@
 # Microservices Interview Questions and Answers
 
+> Related: [Design Patterns](../design-patterns/README.md) · [System Design](../system-design/README.md) · [Docker and Kubernetes](../docker-kubernetes/README.md) · [SOLID](../solid/README.md)
+
 Questions and answers on microservices architecture, from fundamentals to distributed data, resilience, messaging, security, and operations. Examples use current tooling (Resilience4j, Spring Cloud Gateway, OpenTelemetry, Kubernetes).
 
 ## Table of Contents
@@ -45,8 +47,7 @@ Questions and answers on microservices architecture, from fundamentals to distri
   - [36. What deployment strategies are used (rolling, blue-green, canary)?](#36-what-deployment-strategies-are-used-rolling-blue-green-canary)
   - [37. How do you secure microservices (OAuth2/OIDC, mTLS, zero trust)?](#37-how-do-you-secure-microservices-oauth2oidc-mtls-zero-trust)
   - [38. What is the sidecar pattern?](#38-what-is-the-sidecar-pattern)
-  - [39. How do you shard a database and what are the trade-offs?](#39-how-do-you-shard-a-database-and-what-are-the-trade-offs)
-  - [40. What failure scenarios should a microservices design handle?](#40-what-failure-scenarios-should-a-microservices-design-handle)
+  - [39. What failure scenarios should a microservices design handle?](#39-what-failure-scenarios-should-a-microservices-design-handle)
 
 ## Basic Level
 
@@ -117,7 +118,7 @@ Service discovery lets a service find the network location of another service wh
 
 - **Client-side discovery**: the client queries a registry (Consul, Eureka) and load balances itself. Spring Cloud LoadBalancer replaces the retired Netflix Ribbon.
 - **Server-side discovery**: the client calls a stable name; a load balancer or platform routes to a healthy instance.
-- **Kubernetes**: a `Service` gives a stable virtual IP and DNS name (`orders.shop.svc.cluster.local`). Endpoints are updated from readiness checks. In Kubernetes you rarely need a separate registry.
+- **Kubernetes**: a `Service` gives a stable virtual IP and DNS name (`orders.shop.svc.cluster.local`) and routes only to Pods that are Ready. In Kubernetes you rarely need a separate registry. See [Service types](../docker-kubernetes/README.md#16-what-are-the-kubernetes-service-types).
 
 ```mermaid
 sequenceDiagram
@@ -141,6 +142,8 @@ An API gateway is the single entry point for external clients. It routes request
 Current options: Spring Cloud Gateway (Netflix Zuul 1 is retired), Kong, Envoy-based gateways, NGINX, Traefik, cloud gateways (AWS API Gateway, Azure API Management), and the Kubernetes Gateway API (successor to Ingress for new designs).
 
 Keep business logic out of the gateway. A gateway that contains domain rules becomes a bottleneck and a single point of coordination. Run it with multiple replicas.
+
+Related: [rate limiting at the gateway](#20-what-is-rate-limiting), [BFF vs gateway](#27-what-is-the-backend-for-frontend-bff-pattern-and-how-does-it-differ-from-an-api-gateway), and, for Kubernetes, [Ingress vs the Gateway API](../docker-kubernetes/README.md#17-what-is-the-difference-between-ingress-and-the-gateway-api).
 
 ```yaml
 # Spring Cloud Gateway (application.yml)
@@ -181,105 +184,24 @@ Consequences:
 - Data is duplicated as read-only copies, kept fresh by events.
 - Different services may use different stores (polyglot persistence), but each added technology has an operational cost.
 
-"Database per service" can be a separate schema or a separate server. What matters is that no other service accesses it directly. A shared database used by several services is the most common cause of a distributed monolith.
+"Database per service" can be a separate schema or a separate server. What matters is that no other service accesses it directly. A shared database used by several services is the most common cause of a distributed monolith. Scaling one service's own database (replication, sharding, partition keys) is covered in [replication and sharding](../system-design/README.md#8-what-are-replication-and-sharding).
 
 ### 9. What is the circuit breaker pattern?
 
-A circuit breaker stops calls to a failing dependency so failures do not cascade and the dependency can recover.
+A circuit breaker stops calls to a failing dependency so failures do not cascade and the dependency can recover. In a microservices system, put one around each synchronous remote call, together with a timeout, bounded retries ([timeouts and retries](#18-how-should-timeouts-retries-and-exponential-backoff-be-used)), a fallback, and a [bulkhead](#19-what-is-the-bulkhead-pattern). Each instance trips on its own, so for fleet-wide ejection of bad endpoints use mesh-level outlier detection (Istio/Envoy).
 
-States:
-
-- **Closed**: calls pass; failures are counted.
-- **Open**: calls fail fast (or return a fallback) for a wait period.
-- **Half-open**: a few trial calls; success closes the circuit, failure reopens it.
-
-```mermaid
-stateDiagram-v2
-    [*] --> Closed
-    Closed --> Open: failure rate over threshold
-    Open --> HalfOpen: wait duration elapsed
-    HalfOpen --> Closed: trial calls succeed
-    HalfOpen --> Open: trial calls fail
-```
-
-Netflix Hystrix is in maintenance mode and no longer developed. Use Resilience4j (Java), Polly (.NET), or mesh-level outlier detection (Istio/Envoy).
-
-```java
-// Resilience4j with Spring Boot 3
-@CircuitBreaker(name = "inventory", fallbackMethod = "fallback")
-@TimeLimiter(name = "inventory")
-public CompletableFuture<Stock> getStock(String sku) {
-    return CompletableFuture.supplyAsync(() -> inventoryClient.get(sku));
-}
-
-private CompletableFuture<Stock> fallback(String sku, Throwable t) {
-    return CompletableFuture.completedFuture(Stock.unknown(sku));
-}
-```
-
-```yaml
-resilience4j:
-  circuitbreaker:
-    instances:
-      inventory:
-        slidingWindowSize: 20
-        failureRateThreshold: 50
-        waitDurationInOpenState: 10s
-        permittedNumberOfCallsInHalfOpenState: 3
-```
+The states, diagram, TypeScript implementation, and the Resilience4j configuration are in [Circuit Breaker Pattern](../design-patterns/README.md#32-circuit-breaker-pattern).
 
 ### 10. What is container orchestration and why is Kubernetes used?
 
-Orchestration automates deployment, scaling, networking, self-healing, and rollout of containers. Kubernetes is the de facto standard.
+Orchestration automates deployment, scaling, networking, self-healing, and rollout of containers, and Kubernetes is the de facto standard. For microservices it provides service discovery (`Service`), rolling updates (`Deployment`), configuration (`ConfigMap`/`Secret`), and autoscaling (`HorizontalPodAutoscaler`). Pin image versions and do not use `latest`.
 
-Core objects: `Pod`, `Deployment` (rolling updates), `Service` (stable endpoint), `Ingress`/`Gateway` (external traffic), `ConfigMap`/`Secret`, `HorizontalPodAutoscaler`.
-
-```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: user-service
-spec:
-  replicas: 3
-  selector:
-    matchLabels:
-      app: user-service
-  template:
-    metadata:
-      labels:
-        app: user-service
-    spec:
-      containers:
-        - name: user-service
-          image: registry.example.com/user-service:1.4.2
-          ports:
-            - containerPort: 8080
-          resources:
-            requests: { cpu: 250m, memory: 256Mi }
-            limits: { memory: 512Mi }
-          readinessProbe:
-            httpGet: { path: /health/ready, port: 8080 }
-          livenessProbe:
-            httpGet: { path: /health/live, port: 8080 }
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: user-service
-spec:
-  selector:
-    app: user-service
-  ports:
-    - port: 80
-      targetPort: 8080
-```
-
-Pin image versions; do not use `latest`.
+Details and manifests: [What is Kubernetes](../docker-kubernetes/README.md#9-what-is-kubernetes-and-what-are-its-main-components), [Pods, Deployments and Services](../docker-kubernetes/README.md#11-what-are-pods-deployments-and-services), and [HPA and VPA](../docker-kubernetes/README.md#24-how-do-hpa-and-vpa-work).
 
 ### 11. How do you manage configuration and secrets?
 
 - Follow the twelve-factor rule: configuration lives in the environment, not in the image.
-- Kubernetes: `ConfigMap` for settings, `Secret` for credentials. Secrets are only base64-encoded by default; enable encryption at rest and restrict RBAC. For stronger handling use an external store (HashiCorp Vault, AWS Secrets Manager, External Secrets Operator).
+- Kubernetes: `ConfigMap` for settings and `Secret` for credentials. Secrets are only base64-encoded by default, so enable encryption at rest, restrict RBAC, and consider an external store. See [ConfigMaps and Secrets](../docker-kubernetes/README.md#12-what-are-configmaps-and-secrets) and [managing Secrets securely in production](../docker-kubernetes/README.md#29-how-do-you-manage-secrets-securely-in-production).
 - Spring Cloud Config Server or Consul KV are options if you need centralized, versioned config outside Kubernetes.
 - Use feature flags (for example OpenFeature-compatible tools) for runtime behavior changes.
 - Never commit secrets. Prefer short-lived credentials and workload identity over static keys.
@@ -289,75 +211,23 @@ Pin image versions; do not use `latest`.
 
 ### 12. What is the saga pattern?
 
-A saga implements a business transaction spanning several services as a sequence of local transactions. If a step fails, previously completed steps are undone by **compensating transactions** (for example, `RefundPayment` for `ChargePayment`). Sagas give eventual consistency, not isolation: other requests can see intermediate state.
+A saga implements a business transaction that spans several services as a sequence of local transactions. If a step fails, earlier steps are undone by compensating transactions. It gives eventual consistency, not isolation, and it is the usual replacement for distributed transactions in microservices (see [2PC](#32-what-is-two-phase-commit-2pc-and-why-is-it-avoided-in-microservices)).
 
-| | Choreography | Orchestration |
-|--|--------------|---------------|
-| Control | Services react to each other's events | A central orchestrator sends commands |
-| Coupling | Low, but the flow is implicit | Services depend on the orchestrator |
-| Visibility | Hard to follow with many steps | Flow is explicit and easy to monitor |
-| Best for | Few steps, simple flows | Many steps, branching, timeouts |
+Use choreography (services react to each other's events) for a few steps, and orchestration (a coordinator such as Temporal, Camunda, or AWS Step Functions) for many steps, branching, or timeouts. Every step and compensation must be idempotent, and events should be published with the [outbox pattern](#13-what-is-the-transactional-outbox-pattern).
 
-```mermaid
-sequenceDiagram
-    participant O as Order Saga
-    participant P as Payment
-    participant I as Inventory
-    O->>P: ChargePayment
-    P-->>O: Charged
-    O->>I: ReserveStock
-    I-->>O: OutOfStock
-    O->>P: RefundPayment (compensation)
-    O->>O: Mark order rejected
-```
-
-Requirements:
-
-- Each step and each compensation must be **idempotent** and retryable.
-- Compensations must always be possible. Order steps so that non-compensable actions (sending an email, shipping) come last.
-- Persist saga state so it survives restarts. Tools: Temporal, Camunda, Axon, MassTransit, Spring State Machine, AWS Step Functions.
-- Handle isolation anomalies with semantic locks (a `PENDING` state), commutative updates, or re-reading values.
-- Publish events reliably with the outbox pattern (question 13).
+The comparison table, sequence diagram, code, and design rules are in [Saga Pattern](../design-patterns/README.md#33-saga-pattern).
 
 ### 13. What is the transactional outbox pattern?
 
-The dual-write problem: a service updates its database and publishes a message. If it crashes between the two, state and events diverge.
+The outbox pattern avoids the dual-write problem: the service writes the business change and an event row in the same local database transaction, and a relay (Debezium CDC or a poller) publishes the row to the broker. In microservices it is how sagas, CQRS projections, and integration events get published reliably. Delivery is at-least-once, so consumers must be idempotent (see [idempotency](#14-what-is-idempotency-and-how-do-you-build-idempotent-consumers-and-apis)).
 
-Outbox: write the business change and an outbox row in the **same local transaction**. A separate relay publishes outbox rows to the broker and marks them sent.
-
-```mermaid
-flowchart LR
-    S[Service] -->|one transaction| DB[(Business tables + outbox)]
-    DB --> R[Relay: CDC or poller]
-    R --> B[[Broker]]
-```
-
-```sql
-BEGIN;
-UPDATE orders SET status = 'CONFIRMED' WHERE id = 42;
-INSERT INTO outbox (id, aggregate_id, type, payload, created_at)
-VALUES (gen_random_uuid(), '42', 'OrderConfirmed', '{"orderId":42}', now());
-COMMIT;
-```
-
-Relay options: change data capture (Debezium reading the WAL) or a polling publisher. Delivery is **at-least-once**, so consumers must be idempotent. The event `id` serves as the deduplication key. The mirror image, the inbox table, records processed message IDs.
+Diagram, SQL, runnable example, and the inbox counterpart are in [Outbox Pattern](../design-patterns/README.md#34-outbox-pattern).
 
 ### 14. What is idempotency and how do you build idempotent consumers and APIs?
 
-An operation is idempotent if repeating it has the same effect as doing it once. It is required because retries, redelivery, and client timeouts cause duplicates.
+An operation is idempotent if repeating it has the same effect as doing it once. Retries, broker redelivery, and client timeouts all produce duplicates in a microservices system, so every consumer and every retried `POST` needs a defense: an `Idempotency-Key` header for APIs and an inbox (dedup) table with a unique constraint for message consumers.
 
-Techniques:
-
-- **Idempotency key**: the client sends a unique key (`Idempotency-Key` header) for `POST` requests. The server stores the key with the result and returns the stored result on repeats.
-- **Inbox/dedup table**: the consumer inserts the message ID with a unique constraint in the same transaction as the business change. A duplicate insert aborts and the message is skipped.
-- **Naturally idempotent operations**: `SET status = 'PAID'` instead of `balance = balance + 10`, or upserts keyed by ID.
-- **Optimistic versioning**: apply an event only if its version is the next expected one.
-
-```sql
--- Consumer, one transaction
-INSERT INTO processed_messages (message_id) VALUES ($1);  -- unique, fails on duplicate
-UPDATE accounts SET balance = balance - $2 WHERE id = $3;
-```
+Techniques, SQL, and concurrent-duplicate handling are in [idempotency in System Design](../system-design/README.md#15-what-is-idempotency-and-how-do-you-implement-it). Why duplicates occur is explained in [delivery guarantees](#15-what-delivery-guarantees-do-kafka-and-rabbitmq-give).
 
 ### 15. What delivery guarantees do Kafka and RabbitMQ give?
 
@@ -450,25 +320,13 @@ A bulkhead isolates resources per dependency or workload so one slow dependency 
 - Separate thread pools or semaphores per downstream (Resilience4j `Bulkhead`/`ThreadPoolBulkhead`).
 - Separate connection pools per dependency.
 - Separate deployments or queues for critical and non-critical traffic.
-- Kubernetes resource requests/limits and namespaces isolate at the platform level.
+- Kubernetes resource requests/limits and namespaces isolate at the platform level (see [requests, limits, and QoS](../docker-kubernetes/README.md#19-what-are-resource-requests-and-limits-and-what-are-qos-classes)).
 
 ### 20. What is rate limiting?
 
-Rate limiting caps how many requests a client may make in a period, protecting services from abuse and overload.
+Rate limiting caps how many requests a client may make in a period. In a microservices system, enforce coarse per-client limits (API key, user, IP) at the API gateway or mesh, using a shared store such as Redis so counters stay consistent across replicas, and add per-service limits to protect expensive endpoints and keep tenants fair. Local per-instance limits are simpler but approximate. Return `429 Too Many Requests` with `Retry-After`. Rate limiting protects a service from clients, while load shedding and [backpressure](#17-what-is-backpressure) protect it from overall overload.
 
-| Algorithm | Behavior |
-|-----------|----------|
-| Fixed window | Count per window; allows bursts at window edges |
-| Sliding window | Smoother; more memory or computation |
-| Token bucket | Refills at a steady rate; allows bursts up to bucket size. Most common |
-| Leaky bucket | Constant outflow rate; smooths traffic |
-
-Practices:
-
-- Enforce at the gateway or mesh, with a shared store (Redis) for distributed counters. Local per-instance limits are simpler but approximate.
-- Limit per API key, user, or IP, with stricter tiers for expensive endpoints.
-- Return `429 Too Many Requests` with `Retry-After`.
-- Rate limiting protects a service from clients. Load shedding and backpressure protect it from overall overload.
+The algorithms (token bucket, leaky bucket, fixed and sliding windows) are in [rate limiting algorithms](../system-design/README.md#14-what-are-the-rate-limiting-algorithms), and a full design is in [Design a rate limiter](../system-design/README.md#20-design-a-rate-limiter).
 
 ### 21. What is event sourcing?
 
@@ -478,7 +336,7 @@ Benefits: full audit trail, temporal queries, ability to build new projections f
 
 Trade-offs:
 
-- Event schema evolution is hard because events are permanent (see question 34).
+- Event schema evolution is hard because events are permanent (see [schema evolution](#34-how-do-you-handle-schema-evolution-for-events-and-apis)).
 - Reading current state needs projections (usually paired with CQRS) and is eventually consistent.
 - Fixing mistakes means appending compensating events. Deleting personal data (GDPR) needs crypto-shredding or similar.
 - Higher complexity and learning cost. Use it where history is a core requirement (finance, ledgers, audit), not as a default.
@@ -487,19 +345,9 @@ Event sourcing and CQRS are independent. You can use either without the other. E
 
 ### 22. What is CQRS?
 
-Command Query Responsibility Segregation uses separate models for writes (commands) and reads (queries).
+Command Query Responsibility Segregation uses separate models for writes (commands) and reads (queries). In microservices, it is the standard answer to queries that need data owned by several services: a read model built from events replaces cross-service joins, at the cost of eventual consistency. For infrequent or light queries, [API composition](#29-what-is-the-api-composition-pattern) is simpler.
 
-```mermaid
-flowchart LR
-    C[Client] -->|command| W[Write model] --> WDB[(Write DB)]
-    WDB -->|events / CDC| P[Projector]
-    P --> RDB[(Read DB: denormalized)]
-    C -->|query| RDB
-```
-
-Benefits: read and write sides scale and are optimized independently; queries avoid joins across services.
-
-Trade-offs: eventual consistency between sides (read-your-writes needs special handling), more moving parts, duplicate data. A simple CRUD service does not need it. A single database with read replicas or views often suffices.
+Diagram, code, and trade-offs are in [CQRS](../design-patterns/README.md#29-cqrs-command-query-responsibility-segregation). CQRS and [event sourcing](#21-what-is-event-sourcing) are independent.
 
 ### 23. What is a service mesh?
 
@@ -546,7 +394,7 @@ spec:
 
 ### 24. What is observability and how does distributed tracing work?
 
-Observability is the ability to understand system behavior from its outputs: **metrics** (aggregated numbers), **logs** (events), and **traces** (a request's path across services).
+Observability is the ability to understand a system's internal state from its outputs: **metrics** (aggregated numbers such as rate, errors, latency percentiles, and saturation), **logs** (events), and **traces** (a request's path across services).
 
 **Distributed tracing**: a trace is a tree of spans. A trace ID is created at the edge and propagated through every call using the W3C `traceparent` header (and in message headers for async flows). Each service records spans with timing and attributes.
 
@@ -555,13 +403,15 @@ traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01
              ver  trace-id (shared)                span-id         flags
 ```
 
-**OpenTelemetry (OTel)** is the vendor-neutral standard for generating and exporting all three signals via SDKs/auto-instrumentation and the OTel Collector. Backends include Jaeger, Tempo, Prometheus, Grafana, and commercial tools. Zipkin and Spring Cloud Sleuth are older; Spring Boot 3 uses Micrometer Tracing with an OTel bridge.
+**OpenTelemetry (OTel)** is the vendor-neutral standard for generating and exporting all three signals via SDKs/auto-instrumentation and the OTel Collector. Backends include Jaeger, Tempo, Prometheus, Grafana, Datadog, CloudWatch, and log stores such as ELK/OpenSearch and Loki. Zipkin and Spring Cloud Sleuth are older; Spring Boot 3 uses Micrometer Tracing with an OTel bridge.
 
 Practices:
 
-- Put the trace ID in every structured (JSON) log line to correlate logs and traces.
-- Monitor the golden signals: latency, traffic, errors, saturation (RED for services, USE for resources).
-- Define SLIs/SLOs and alert on burn rate, not on every symptom.
+- Put the trace ID (or a request/correlation ID) in every structured (JSON) log line to correlate logs and traces. Do not log secrets or personal data.
+- Monitor the golden signals: latency, traffic, errors, saturation (RED: Rate, Errors, Duration for services; USE: Utilization, Saturation, Errors for resources).
+- Track p50/p95/p99 rather than averages, because tail latency dominates user experience.
+- Define SLIs (measured indicators, such as the fraction of requests under 300 ms), SLOs (targets, such as 99.9%), and an error budget (the allowed failure). Alert on user-facing symptoms and burn rate, not on every cause.
+- Use dashboards, health checks, and synthetic probes, and keep runbooks and postmortems.
 - Sample traces (head or tail sampling) to control cost. Avoid high-cardinality metric labels.
 
 ```yaml
@@ -592,28 +442,13 @@ When a breaking change is unavoidable:
 - Header or media type versioning: cleaner URLs, harder to test.
 - Run old and new versions side by side, announce deprecation (`Deprecation` and `Sunset` headers), measure usage, then retire.
 
-For internal changes use **expand and contract**: add the new field or endpoint, migrate consumers, then remove the old one. Contract tests (question 35) show who still depends on what.
+For internal changes use **expand and contract**: add the new field or endpoint, migrate consumers, then remove the old one. Contract tests (see [testing strategy](#35-what-is-the-testing-strategy-for-microservices-and-what-is-contract-testing)) show who still depends on what.
 
 ### 26. What are liveness, readiness, and startup probes?
 
-| Probe | Question | On failure |
-|-------|----------|------------|
-| Liveness | Is the process stuck? | Container restarted |
-| Readiness | Can it serve traffic now? | Removed from Service endpoints |
-| Startup | Has slow startup finished? | Other probes wait; restarted if it never succeeds |
+Liveness restarts a stuck container, readiness removes a Pod from Service endpoints while it cannot serve traffic, and startup holds off the other probes until a slow application has booted. Keep downstream dependencies (database, other services) out of the liveness check, because a dependency outage would otherwise restart every Pod.
 
-Do not include downstream dependencies (database, other services) in the liveness check. A dependency outage would restart every pod and make things worse. Dependency state belongs in readiness, used carefully. Spring Boot Actuator exposes `/actuator/health/liveness` and `/actuator/health/readiness`.
-
-```yaml
-startupProbe:
-  httpGet: { path: /actuator/health/liveness, port: 8080 }
-  failureThreshold: 30
-  periodSeconds: 5
-readinessProbe:
-  httpGet: { path: /actuator/health/readiness, port: 8080 }
-livenessProbe:
-  httpGet: { path: /actuator/health/liveness, port: 8080 }
-```
+Configuration, YAML, and Spring Boot Actuator endpoints are in [liveness, readiness and startup probes](../docker-kubernetes/README.md#18-what-are-liveness-readiness-and-startup-probes).
 
 ### 27. What is the Backend for Frontend (BFF) pattern, and how does it differ from an API gateway?
 
@@ -629,16 +464,9 @@ They are often combined: gateway at the edge, BFFs behind it. For browser apps, 
 
 ### 28. What is the strangler fig pattern?
 
-Incrementally replace a legacy system by routing selected functionality to new services while the rest stays on the legacy system, until the legacy can be retired.
+The strangler fig pattern replaces a legacy system incrementally: a facade or gateway routes selected functionality to new services while the rest stays on the legacy system, until the legacy can be retired. In a monolith-to-microservices migration it avoids a big-bang rewrite. Data migration is the hardest part, and the new services usually need an [anti-corruption layer](#31-what-is-an-anti-corruption-layer-acl) to keep legacy models out.
 
-```mermaid
-flowchart LR
-    C[Clients] --> F[Facade / Gateway]
-    F -->|migrated routes| N[New services]
-    F -->|remaining routes| L[Legacy monolith]
-```
-
-Steps: put a facade in front, pick a slice with clear boundaries, build it as a new service, route traffic to it (use canary or shadow traffic to compare), migrate its data, then remove the old code. Use an anti-corruption layer (question 31) to protect new models from legacy ones. Data migration is the hardest part: synchronize with CDC or dual-run until cutover. This approach avoids the risk of a big-bang rewrite.
+Steps, routing code, shadow-traffic comparison, and data synchronization are in [Strangler Fig Pattern](../design-patterns/README.md#35-strangler-fig-pattern).
 
 ### 29. What is the API composition pattern?
 
@@ -671,14 +499,9 @@ Signs of bad boundaries: services that change together, chatty calls between two
 
 ### 31. What is an anti-corruption layer (ACL)?
 
-An ACL is a translation layer between your model and an external or legacy model, so foreign concepts and quirks do not leak into your domain.
+An ACL is a translation layer between your model and an external or legacy model, so foreign concepts do not leak into your domain. In microservices, use it when integrating legacy systems during a [strangler migration](#28-what-is-the-strangler-fig-pattern), third-party APIs, or another team''s model you cannot influence (it is one of the context-map relationships in [DDD](#30-what-are-bounded-contexts-and-how-does-ddd-help-find-service-boundaries)).
 
-```mermaid
-flowchart LR
-    N[New service domain model] --> ACL[Adapter / translator] --> L[Legacy or third-party API]
-```
-
-Use it when integrating legacy systems during a strangler migration, third-party APIs, or another team's model you cannot influence. Implementation: adapters and facades that map DTOs to domain objects, or an event translator for messages.
+Forms (adapters, facades, event translators) and a code example are in [Anti-Corruption Layer](../design-patterns/README.md#31-anti-corruption-layer).
 
 ### 32. What is two-phase commit (2PC) and why is it avoided in microservices?
 
@@ -695,19 +518,9 @@ Alternatives: sagas with compensation, outbox with idempotent consumers, or rede
 
 ### 33. What are CAP, PACELC, and eventual consistency?
 
-**CAP**: during a network **partition**, a distributed store must choose between **consistency** (every read sees the latest write, or an error) and **availability** (every request gets a non-error response, maybe stale). Partitions cannot be avoided, so the real choice is C or A while partitioned. It is not "pick any two" at all times.
+During a network partition a distributed store must choose between consistency and availability (CAP), and PACELC adds the latency vs consistency trade-off in normal operation. In microservices, make that choice per operation (fail or serve stale data) and design for eventual consistency across services: [sagas](#12-what-is-the-saga-pattern), idempotent handlers, versioned data, and visible pending states.
 
-**PACELC** extends it: if there is a **P**artition, choose **A** or **C**; **E**lse (normal operation), choose **L**atency or **C**onsistency. Replicating synchronously gives consistency at the cost of latency.
-
-| System (typical default) | During partition | Normally |
-|--------------------------|------------------|----------|
-| Cassandra, DynamoDB (eventual reads) | PA | EL |
-| Spanner, etcd, ZooKeeper | PC | EC |
-| MongoDB (default settings) | PC | EC |
-
-Classifications depend on configuration (for example tunable quorums).
-
-**Eventual consistency**: replicas or services converge if no new updates arrive. Design for it with idempotent handlers, versioned data, user-visible pending states, read-your-writes where needed (read from primary or pass a version token), and conflict resolution (last-write-wins, CRDTs, or domain merge).
+Definitions and the system classification are in [CAP and PACELC](../system-design/README.md#11-what-are-cap-and-pacelc). The spectrum from linearizable to eventual, and eventual-consistency techniques, are in [consistency models](../system-design/README.md#10-what-consistency-models-exist).
 
 ### 34. How do you handle schema evolution for events and APIs?
 
@@ -744,7 +557,7 @@ Consumers and producers deploy independently, so schemas must change compatibly.
 | Blue-green | Run full new environment, switch traffic | Instant switch and rollback | Double capacity; database changes must be compatible |
 | Canary | Send a small share of traffic to the new version, increase while metrics stay healthy | Limited blast radius, real traffic | Needs traffic splitting and good metrics |
 
-Automate canary analysis and rollback with Argo Rollouts or Flagger. Pair with feature flags to separate deploy from release. Database migrations must follow expand and contract, because old and new code run concurrently. Use GitOps (Argo CD, Flux) for declarative, auditable deployments.
+Rolling updates and rollbacks in Kubernetes are covered in [rolling updates and rollbacks](../docker-kubernetes/README.md#20-how-do-rolling-updates-and-rollbacks-work). Automate canary analysis and rollback with Argo Rollouts or Flagger. Pair with feature flags to separate deploy from release. Database migrations must follow expand and contract, because old and new code run concurrently. Use GitOps (Argo CD, Flux) for declarative, auditable deployments.
 
 ### 37. How do you secure microservices (OAuth2/OIDC, mTLS, zero trust)?
 
@@ -754,40 +567,17 @@ Zero trust: never trust a request because of its network location. Authenticate 
 - **Propagate identity**: forward the user's token, or use token exchange (RFC 8693) to get a narrow token for the downstream service. Validate `aud` in each service.
 - **Service identity**: mutual TLS between services, with short-lived certificates issued automatically (mesh, SPIFFE/SPIRE, cert-manager).
 - **Authorization**: enforce in each service (roles, scopes, ownership checks). Centralized policy engines such as OPA can help. Gateway checks alone are not enough.
-- **Network**: Kubernetes `NetworkPolicy` for least-privilege connectivity.
-- **Secrets and supply chain**: external secret stores, image scanning, signed images, minimal base images, non-root containers.
+- **Network**: Kubernetes `NetworkPolicy` for least-privilege connectivity (see [NetworkPolicy](../docker-kubernetes/README.md#26-what-is-a-networkpolicy)).
+- **Secrets and supply chain**: external secret stores, image scanning, signed images, minimal base images, non-root containers (see [hardening images](../docker-kubernetes/README.md#15-how-do-you-harden-a-container-image-and-its-runtime)).
 - Keep JWTs short-lived. Revocation of long-lived tokens is hard.
 
 ### 38. What is the sidecar pattern?
 
-A sidecar is a helper container deployed in the same Pod as the main container, sharing its network and lifecycle. It adds capabilities without changing application code or language.
+A sidecar is a helper container deployed in the same Pod as the main container, sharing its network and lifecycle, so it adds capabilities (a mesh proxy, log shipping, secret refresh) without changing application code or language. The cost is extra CPU, memory, and latency per Pod, which is why [service meshes](#23-what-is-a-service-mesh) are moving to ambient and eBPF models.
 
-Uses: service mesh proxy (Envoy), log or metric shippers, secret or config refreshers, and TLS termination. Kubernetes 1.29+ supports native sidecar containers (init containers with `restartPolicy: Always`) that start before and stop after the main container. Costs: extra CPU and memory per pod and added latency per hop. Istio ambient mode and eBPF-based approaches reduce this overhead.
+Native sidecar containers, YAML, and costs are in [sidecar containers and init containers](../docker-kubernetes/README.md#33-what-are-sidecar-containers-and-init-containers).
 
-```yaml
-spec:
-  initContainers:
-    - name: log-shipper
-      image: fluent/fluent-bit:3.2
-      restartPolicy: Always   # native sidecar
-  containers:
-    - name: app
-      image: registry.example.com/app:1.0.0
-```
-
-### 39. How do you shard a database and what are the trade-offs?
-
-Sharding splits a dataset across multiple database nodes by a **shard key**.
-
-| Strategy | Description | Trade-off |
-|----------|-------------|-----------|
-| Range | Key ranges per shard | Easy range queries; hot spots on monotonic keys |
-| Hash | Hash of key modulo shards (or consistent hashing) | Even distribution; range queries need scatter-gather |
-| Directory | Lookup table maps key to shard | Flexible; lookup service is a dependency |
-
-Considerations: choose a key with high cardinality that matches the main access pattern; cross-shard queries and transactions are expensive or unavailable; resharding needs planning (consistent hashing, many logical shards); avoid sharding until a single node with replicas, indexing, and partitioning is no longer enough. Managed or distributed SQL options (Vitess, Citus, CockroachDB, Spanner) handle much of this.
-
-### 40. What failure scenarios should a microservices design handle?
+### 39. What failure scenarios should a microservices design handle?
 
 | Failure | Mitigation |
 |---------|------------|

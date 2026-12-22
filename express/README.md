@@ -2,6 +2,8 @@
 
 Interview questions on Express.js, from routing and middleware basics to security, testing and production concerns. Examples target **Express 5** (the default `latest` release on npm since March 2025) on a current Node.js LTS, and use ES modules. Express 5 requires Node.js 18 or newer. Differences from Express 4 are called out where they matter, and question 15 lists them in one place.
 
+Related: security concepts (CORS, CSRF, cookies, rate limiting, headers) are explained in the [Application Security guide](../security/README.md). Here they appear as Express implementations. Node core topics are in the [Node.js guide](../node/README.md).
+
 ## Table of Contents
 
 - [Basic Level](#basic-level)
@@ -355,7 +357,7 @@ Use the parsed output (`req.valid`), not the raw body. Schemas strip or reject u
 
 ### 18. How do you configure CORS?
 
-CORS is enforced by browsers. The server only sends headers that tell the browser what it may allow.
+The server only sends headers that tell the browser what it may allow. For how CORS works and common misconfigurations, see [Security question 10](../security/README.md#10-what-is-cors-and-what-are-common-misconfigurations).
 
 ```javascript
 import cors from 'cors';
@@ -368,7 +370,7 @@ app.use(cors({
 }));
 ```
 
-Notes: non-simple requests trigger an `OPTIONS` preflight, which the `cors` middleware answers. CORS does not protect your API from non-browser clients, and it is not a substitute for authentication or CSRF protection. Register it before routes and before auth middleware, so preflights (which carry no credentials) are not rejected with 401.
+The `cors` middleware answers the `OPTIONS` preflight. Register it before routes and before auth middleware, so preflights (which carry no credentials) are not rejected with 401.
 
 ### 19. How do you handle file uploads?
 
@@ -405,7 +407,7 @@ res.cookie('sid', value, {
 });
 ```
 
-Behind a proxy, set `app.set('trust proxy', 1)` or `secure` cookies will not be set because Express sees plain HTTP. Cookie-based auth needs CSRF protection (SameSite plus a token for sensitive actions). Bearer tokens in the `Authorization` header do not.
+Behind a proxy, set `app.set('trust proxy', 1)` or `secure` cookies will not be set because Express sees plain HTTP. Cookie-based auth needs CSRF protection (question 35). For what each flag does, see [Security question 13](../security/README.md#13-which-cookie-flags-should-session-cookies-use).
 
 ### 21. How do you implement authentication middleware?
 
@@ -430,7 +432,7 @@ export function requireAuth(req, res, next) {
 }
 ```
 
-Use 401 when the caller is not authenticated and 403 when authenticated but not allowed. Keep access tokens short-lived with a refresh token, hash passwords with scrypt, argon2 or bcrypt, never store secrets in the token, and compare secrets with `crypto.timingSafeEqual`. Passport.js or a hosted identity provider (OIDC) is usually better than hand-rolled flows.
+Use 401 when the caller is not authenticated and 403 when authenticated but not allowed. Keep access tokens short-lived with a refresh token, hash passwords with scrypt, argon2 or bcrypt, never store secrets in the token, and compare secrets with `crypto.timingSafeEqual`. Passport.js or a hosted identity provider (OIDC) is usually better than hand-rolled flows. For authentication versus authorization and for JWT pitfalls, see [Security question 6](../security/README.md#6-what-is-the-difference-between-authentication-and-authorization) and [question 29](../security/README.md#29-what-are-common-jwt-pitfalls).
 
 ### 22. What is the difference between `res.redirect()` and `res.render()`?
 
@@ -483,23 +485,23 @@ Load a local file with `node --env-file=.env server.js` (Node 20.6+). In product
 
 ### 25. What are the main security best practices for Express applications?
 
-- `helmet()` for security headers (CSP, HSTS, `X-Content-Type-Options`). Also `app.disable('x-powered-by')` (Helmet does this).
-- Rate limiting (`express-rate-limit`), stricter on login and password-reset routes.
-- Validate all input with schemas, and limit body size (`express.json({ limit })`).
-- Parameterized queries or an ORM. Do not concatenate input into SQL or Mongo operators (reject `$`-keys to prevent NoSQL injection).
-- Escape output or use an auto-escaping template engine (XSS). Set a Content-Security-Policy.
-- Restrict CORS to known origins. Add CSRF protection when using cookies.
-- Terminate TLS at a proxy or in Node, use HSTS, and set `trust proxy` correctly.
-- Guard against path traversal. With `res.sendFile`, pass a `root` option and never a raw user path.
-- Block prototype pollution: do not deep-merge untrusted objects into your own, and use a schema that rejects `__proto__`.
-- Prevent SSRF when the server fetches user-supplied URLs: allowlist hosts, resolve DNS and reject private ranges.
-- Keep dependencies patched (`npm audit`, Dependabot or Renovate, `npm ci` with a lockfile).
-- Do not run as root in containers, and keep secrets out of logs and the repo.
+Express-specific measures:
+
+- `helmet()` for security headers (CSP, HSTS, `X-Content-Type-Options`). It also removes `X-Powered-By` (otherwise `app.disable('x-powered-by')`).
+- Rate limiting with `express-rate-limit`, stricter on login and password-reset routes (question 26).
+- Validate all input with schemas (question 17), and limit body size (`express.json({ limit })`).
+- Restrict CORS to known origins (question 18). Add CSRF protection when using cookies (question 35).
+- Set `trust proxy` correctly (question 27).
+- With `res.sendFile`, pass a `root` option and never a raw user path, to prevent path traversal.
+- Reject `$`-keys in request bodies to prevent NoSQL operator injection, and do not deep-merge untrusted objects into your own.
+- Keep dependencies patched (`npm audit`, `npm ci` with a lockfile).
 
 ```javascript
 import helmet from 'helmet';
 app.use(helmet());
 ```
+
+The underlying concepts are in the [Application Security guide](../security/README.md): [SQL injection](../security/README.md#21-what-is-sql-injection-and-how-do-you-prevent-it), [XSS](../security/README.md#7-what-is-cross-site-scripting-xss-and-how-do-you-prevent-it), [security headers](../security/README.md#15-which-security-headers-should-a-web-application-send), [SSRF](../security/README.md#34-what-is-ssrf-and-how-do-you-defend-against-it), [prototype pollution](../security/README.md#17-what-is-prototype-pollution) and [secrets management](../security/README.md#40-how-should-secrets-and-keys-be-managed).
 
 ### 26. How do you add rate limiting?
 
@@ -517,7 +519,7 @@ const limiter = rateLimit({
 app.use('/api', limiter);
 ```
 
-The default store is in process memory. With several instances, use a shared store (Redis) or enforce limits at the gateway or CDN. Rate limiting by IP alone is weak against distributed attacks. Also limit by user or API key, and use a stricter limit on login routes.
+The default store is in process memory. With several instances, use a shared store (Redis) or enforce limits at the gateway or CDN. Rate limiting by IP alone is weak against distributed attacks. Also limit by user or API key, and use a stricter limit on login routes. The algorithms (token bucket, sliding window and others) are in [System Design question 14](../system-design/README.md#14-what-are-the-rate-limiting-algorithms), and the security angle is in [Security question 26](../security/README.md#26-how-do-you-prevent-brute-force-and-credential-stuffing).
 
 ### 27. What does `trust proxy` do and why does it matter?
 
@@ -548,28 +550,7 @@ Without `supertest`, start the server on port 0 (`app.listen(0)`) and use the gl
 
 ### 29. How do you shut down an Express server gracefully?
 
-On `SIGTERM` (sent by Kubernetes, Docker and PM2), stop accepting connections, finish in-flight requests, close resources, then exit.
-
-```javascript
-const server = app.listen(PORT);
-
-function shutdown(signal) {
-  console.log(`${signal} received, closing`);
-  server.close(async () => {
-    await db.end();           // close pools, queues
-    process.exit(0);
-  });
-  server.closeIdleConnections();          // Node 18.2+: drop idle keep-alive sockets
-  setTimeout(() => {
-    server.closeAllConnections();         // force after the grace period
-  }, 10_000).unref();
-}
-
-process.on('SIGTERM', () => shutdown('SIGTERM'));
-process.on('SIGINT', () => shutdown('SIGINT'));
-```
-
-Also expose a readiness endpoint that starts failing during shutdown so the load balancer stops routing new traffic.
+`app.listen()` returns the Node `http.Server`, so graceful shutdown is the same as in plain Node: on `SIGTERM`, stop accepting connections with `server.close()`, drop idle keep-alive sockets with `server.closeIdleConnections()`, close pools, and force-close with `server.closeAllConnections()` after a grace period. See the full example in [Node.js question 37](../node/README.md#37-how-do-you-shut-down-a-nodejs-service-gracefully). Also expose a readiness endpoint that starts failing during shutdown so the load balancer stops routing new traffic.
 
 ### 30. How do you improve Express performance?
 
@@ -665,7 +646,7 @@ app.get('/api/v1/posts', async (req, res) => {
 
 ### 35. How do you handle CSRF?
 
-CSRF applies when the browser attaches credentials automatically (cookies). Mitigations: `SameSite=Lax` or `Strict` cookies, a per-session anti-CSRF token on state-changing requests, checking `Origin` or `Sec-Fetch-Site` headers, and requiring a custom header. APIs that use `Authorization: Bearer` headers sent from JavaScript are not CSRF-prone. The old `csurf` package is deprecated. Use `csrf-csrf` or `csrf-sync`, or implement the Origin check yourself.
+The attack and the general defenses (`SameSite` cookies, anti-CSRF tokens, `Origin` / `Sec-Fetch-Site` checks) are in [Security question 9](../security/README.md#9-what-is-csrf-and-how-do-you-prevent-it). In Express, set `SameSite` on the session cookie (question 20) and add a token or an Origin check for state-changing routes. APIs that use `Authorization: Bearer` headers sent from JavaScript are not CSRF-prone. The old `csurf` package is deprecated. Use `csrf-csrf` or `csrf-sync`, or implement the Origin check yourself.
 
 ### 36. How do you deploy Express in production?
 

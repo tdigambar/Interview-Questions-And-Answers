@@ -1,6 +1,6 @@
 # SOLID Principles - Interview Guide
 
-> Related: [Design Patterns](../design-patterns/README.md) · [OOP](../oop/README.md) · [System Design](../system-design/README.md)
+> Related: [Design Patterns](../design-patterns/README.md) · [OOP](../oop/README.md) · [System Design](../system-design/README.md) · [Microservices](../microservices/README.md)
 
 SOLID is a set of five object-oriented design principles. Robert C. Martin collected them in the early 2000s, and the acronym is credited to Michael Feathers. They are heuristics for keeping code easy to change, not laws. This guide gives each principle a violating example, a fixed example, ways to spot violations, common misreadings, the cost of over-applying it, and short interview questions. It also covers how SOLID relates to dependency injection, composition over inheritance, DRY/KISS/YAGNI, and the Law of Demeter.
 
@@ -205,7 +205,7 @@ In JavaScript the same idea is often a `Map<string, (amount: number) => string>`
 **Trade-offs of over-applying.** Speculative interfaces and plugin systems for variation that never arrives. A `switch` over a closed set (days of the week, HTTP methods) is fine, and TypeScript's exhaustive `never` check keeps it safe. Follow the rule of three: tolerate the first two cases, abstract on the third.
 
 **Interview questions**
-- *Which patterns support OCP?* Strategy, Decorator, Template Method, Observer, and plugin or middleware pipelines.
+- *Which patterns support OCP?* Strategy, Decorator, Template Method, Observer, and plugin or middleware pipelines. See [OCP vs Strategy](#17-what-is-the-difference-between-ocp-and-the-strategy-pattern).
 - *Is a `switch` always an OCP violation?* No. It is a problem when the set of cases keeps growing and the switch is duplicated.
 
 ---
@@ -299,7 +299,7 @@ console.log(total); // 29
 
 **Interview questions**
 - *Give an LSP violation and its fix.* Rectangle/Square above. Fix by removing the shared mutable contract.
-- *How do you test for LSP?* Run the base type's test suite against every subtype (contract tests).
+- *How do you test for LSP?* Run the base type's test suite against every subtype (contract tests). See [design by contract](../oop/README.md#13-what-is-design-by-contract) for the formal pre/postcondition rules.
 
 ---
 
@@ -501,31 +501,7 @@ Without DIP, DI only injects concrete classes, so you gain little. The service l
 
 ### 7. Why prefer composition over inheritance?
 
-Inheritance couples a subclass to the base class's internals (the fragile base class problem), fixes the relationship at compile time, and invites LSP violations. Composition assembles behavior from collaborators that can be swapped.
-
-```ts
-interface Logger { log(msg: string): void }
-
-// Inheritance: ties the service to one logging implementation.
-class ConsoleLogger implements Logger {
-  log(msg: string): void { console.log(msg); }
-}
-class ReportServiceInherited extends ConsoleLogger {
-  run(): void { this.log('running'); }
-}
-
-// Composition: the logger is a replaceable part.
-class ReportService {
-  #logger: Logger;
-  constructor(logger: Logger) { this.#logger = logger; }
-  run(): void { this.#logger.log('running'); }
-}
-
-new ReportServiceInherited().run();
-new ReportService({ log: (m) => console.log(`[custom] ${m}`) }).run();
-```
-
-Inheritance is still appropriate for a true is-a relationship with a stable base (framework classes such as `Error`, or abstract bases designed for extension). Composition costs a little forwarding code.
+Inheritance couples a subclass to the base class's internals and invites LSP violations, while composition assembles behavior from collaborators that can be swapped through an interface, which is also how DIP is applied. The full answer, with examples of both, is in [OOP: composition over inheritance](../oop/README.md#5-why-prefer-composition-over-inheritance).
 
 ### 8. How do SOLID, DRY, KISS, and YAGNI interact?
 
@@ -614,7 +590,7 @@ Look for overrides that throw, return `null` where the base never does, narrow a
 
 ### 17. What is the difference between OCP and the Strategy pattern?
 
-OCP is a goal: add behavior without editing working code. Strategy is one mechanism: encapsulate an algorithm behind an interface (or function type) and pass it in.
+OCP is a goal: add behavior without editing working code. Strategy is one mechanism: encapsulate an algorithm behind an interface (or function type) and pass it in. The pattern itself, with a JavaScript mapping and code, is in [Strategy Pattern](../design-patterns/README.md#23-strategy-pattern). Decorator, Template Method, and Observer serve OCP too (see [which principle each pattern supports](#10-which-solid-principle-does-each-design-pattern-support)).
 
 ---
 

@@ -2,6 +2,8 @@
 
 Interview questions on PostgreSQL, ordered from basic to advanced. Answers include short SQL examples and note the PostgreSQL version that introduced a feature. As of December 2026 the current major release is PostgreSQL 19 (released 19 November 2026); PostgreSQL 18 (September 2025) is the previous one. Output comments in examples are illustrative.
 
+Related: general SQL concepts (transactions, isolation anomalies, locking, deadlocks, window functions, CTEs, upserts, indexing) are in the [SQL guide](../sql/README.md). This guide covers PostgreSQL behavior and syntax. Security concepts are in the [Application Security guide](../security/README.md).
+
 ## Table of Contents
 
 - [Basic](#basic)
@@ -288,7 +290,7 @@ The expression must be immutable. You cannot write to a generated column. Genera
 ### 10. How do you write an upsert, and what does MERGE add?
 
 **Answer:**
-`INSERT ... ON CONFLICT` (9.5+) is atomic and safe under concurrency.
+The general upsert pattern and its MySQL and SQL Server equivalents are in [SQL question 25](../sql/README.md#25-how-do-you-insert-a-row-or-update-it-if-it-already-exists-upsert). In PostgreSQL, `INSERT ... ON CONFLICT` (9.5+) is atomic and safe under concurrency.
 
 ```sql
 INSERT INTO counters (key, hits) VALUES ('home', 1)
@@ -408,7 +410,7 @@ Readers never take row locks and never block writers. Writers block only other w
 ### 14. What are the transaction isolation levels and what is SSI?
 
 **Answer:**
-PostgreSQL implements three distinct levels. `READ UNCOMMITTED` is accepted but behaves as `READ COMMITTED`.
+For the anomalies themselves (dirty read, non-repeatable read, phantom, lost update, write skew), see [SQL question 31](../sql/README.md#31-what-are-the-isolation-levels-and-which-anomalies-does-each-allow). PostgreSQL implements three distinct levels. `READ UNCOMMITTED` is accepted but behaves as `READ COMMITTED`.
 
 | Level | Snapshot | Dirty read | Non-repeatable read | Phantom read | Write skew |
 |-------|----------|------------|---------------------|--------------|-----------|
@@ -452,13 +454,7 @@ Alternatives to SERIALIZABLE: `SELECT ... FOR UPDATE` on the rows you depend on,
 
 **Row-level modes:** `FOR UPDATE`, `FOR NO KEY UPDATE`, `FOR SHARE`, `FOR KEY SHARE`. Foreign key checks use `FOR KEY SHARE`, which is why `FOR NO KEY UPDATE` (taken by ordinary updates that do not touch keys) does not block them.
 
-Job queue pattern:
-
-```sql
-SELECT id FROM jobs WHERE status = 'new'
-ORDER BY id LIMIT 1
-FOR UPDATE SKIP LOCKED;       -- workers do not wait for each other
-```
+For the `FOR UPDATE SKIP LOCKED` job-queue pattern, see [SQL question 32](../sql/README.md#32-what-are-pessimistic-and-optimistic-locking).
 
 Diagnose blocking with `pg_blocking_pids()`:
 
@@ -479,25 +475,13 @@ Useful settings: `lock_timeout`, `statement_timeout`, `idle_in_transaction_sessi
 ### 16. What causes deadlocks and how do you prevent them?
 
 **Answer:**
-A deadlock occurs when transactions wait for each other in a cycle. PostgreSQL detects it after `deadlock_timeout` (default 1 second) and aborts one transaction with `ERROR: deadlock detected` (SQLSTATE `40P01`).
+The cause, a worked example and the general prevention rules (consistent lock order, short transactions, retry) are in [SQL question 33](../sql/README.md#33-what-is-a-deadlock-and-how-do-you-prevent-it). PostgreSQL specifics:
 
-```sql
--- Session 1                                  -- Session 2
-BEGIN;                                        BEGIN;
-UPDATE accounts SET bal = bal - 10 WHERE id = 1;
-                                              UPDATE accounts SET bal = bal - 10 WHERE id = 2;
-UPDATE accounts SET bal = bal + 10 WHERE id = 2;  -- waits for session 2
-                                              UPDATE accounts SET bal = bal + 10 WHERE id = 1;  -- cycle: one is aborted
-```
-
-Prevention:
-
-- Touch rows and tables in a consistent order (for example `ORDER BY id` with `SELECT ... FOR UPDATE` first).
-- Keep transactions short and avoid user interaction inside them.
-- Take the strongest lock you need up front.
-- Index foreign key columns. Missing indexes make cascades scan and lock more rows.
-- Retry on `40P01` and `40001` in the application.
+- It detects the cycle after `deadlock_timeout` (default 1 second) and aborts one transaction with `ERROR: deadlock detected` (SQLSTATE `40P01`).
+- Retry on `40P01` and on `40001` (serialization failure) in the application.
 - Enable `log_lock_waits` to see the participants.
+- Index foreign key columns. Missing indexes make cascades scan and lock more rows.
+- Lock rows in a consistent order, for example `SELECT ... FOR UPDATE` with `ORDER BY id` first, and take the strongest lock you need up front.
 
 ### 17. What are VACUUM and autovacuum, and how do you tune them?
 
@@ -581,7 +565,7 @@ Alert well before 1 billion. Causes of trouble are the same as for bloat: long t
 ### 20. How do you read EXPLAIN (ANALYZE, BUFFERS)?
 
 **Answer:**
-`EXPLAIN` shows the plan and estimated costs without running the query. `EXPLAIN ANALYZE` executes it and adds actual times and row counts, so wrap data-changing statements in a transaction you roll back. `BUFFERS` shows page hits and reads. PostgreSQL 18 includes buffer statistics automatically with `ANALYZE`.
+For reading plans in general, see [SQL question 28](../sql/README.md#28-how-do-you-read-an-execution-plan). `EXPLAIN` shows the plan and estimated costs without running the query. `EXPLAIN ANALYZE` executes it and adds actual times and row counts, so wrap data-changing statements in a transaction you roll back. `BUFFERS` shows page hits and reads. PostgreSQL 18 includes buffer statistics automatically with `ANALYZE`.
 
 ```sql
 BEGIN;
@@ -696,7 +680,7 @@ Changing a column type usually rewrites the table. Use an add-column, backfill i
 ### 23. What are CTEs and recursive queries?
 
 **Answer:**
-A `WITH` query defines a named subquery for one statement.
+The basics of CTEs and recursion are in [SQL question 17](../sql/README.md#17-what-is-a-cte-and-how-do-recursive-ctes-work). A `WITH` query defines a named subquery for one statement.
 
 ```sql
 WITH recent AS (
@@ -737,7 +721,7 @@ INSERT INTO orders_archive SELECT * FROM moved;
 ### 24. What are window functions?
 
 **Answer:**
-Window functions compute over a set of rows related to the current row without collapsing them like `GROUP BY`.
+The concepts (ranking functions, frames, running totals, top N per group) are in [SQL question 15](../sql/README.md#15-what-window-functions-exist-and-how-do-row_number-rank-and-dense_rank-differ) and [question 16](../sql/README.md#16-what-is-a-window-frame-how-do-you-calculate-a-running-total-or-moving-average). PostgreSQL syntax worth knowing is a named `WINDOW` clause shared by several functions:
 
 ```sql
 SELECT name, department_id, salary,
@@ -747,26 +731,13 @@ SELECT name, department_id, salary,
        avg(salary) OVER (PARTITION BY department_id) AS dept_avg
 FROM employees
 WINDOW w AS (PARTITION BY department_id ORDER BY salary DESC);
-
--- Running total and a moving window of 3 rows
-SELECT order_date, amount,
-       sum(amount) OVER (ORDER BY order_date)                                   AS running_total,
-       sum(amount) OVER (ORDER BY order_date ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS last_3_rows,
-       lag(amount) OVER (ORDER BY order_date)                                   AS prev_amount
-FROM orders;
-
--- Top 3 per group
-SELECT * FROM (
-    SELECT e.*, row_number() OVER (PARTITION BY department_id ORDER BY salary DESC) AS rn
-    FROM employees e
-) t WHERE rn <= 3;
 ```
 
 Gotchas:
 
 - With `ORDER BY` and no explicit frame, the default frame is `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`. Peers (equal values) are included, and `last_value()` returns the current row's peer, not the partition's last value. Specify `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING` for `last_value()` and `nth_value()`.
 - Window functions cannot appear in `WHERE`. Wrap them in a subquery or CTE.
-- Alternatively `SELECT DISTINCT ON (department_id) ... ORDER BY department_id, salary DESC` is a PostgreSQL shortcut for the top row per group.
+- `SELECT DISTINCT ON (department_id) ... ORDER BY department_id, salary DESC` is a PostgreSQL shortcut for the top row per group.
 
 ### 25. How does full-text search work?
 
@@ -1003,8 +974,8 @@ Other measures:
 - PostgreSQL 18 supports OAuth 2.0 authentication for single sign-on setups.
 - Put the database in a private network and restrict access with firewalls and security groups.
 - Use `pgaudit` for audit trails, `log_connections` and `log_disconnections`, and keep `log_statement` aware that logging parameters can expose secrets.
-- Prevent SQL injection with parameterized queries. Never concatenate user input.
-- Hash application passwords in the application (bcrypt or argon2). `pgcrypto`'s `crypt()` works, but plaintext passwords then pass through SQL text that can appear in logs and `pg_stat_activity`.
+- Hash application passwords in the application. `pgcrypto`'s `crypt()` works, but plaintext passwords then pass through SQL text that can appear in logs and `pg_stat_activity`. See [Security question 22](../security/README.md#22-how-do-you-store-passwords-securely).
+- For SQL injection, see [SQL question 36](../sql/README.md#36-how-do-you-prevent-sql-injection).
 - Encrypt at rest at the disk or cloud level. PostgreSQL has no built-in transparent data encryption.
 - Keep minor versions current. Minor releases contain security and bug fixes and require no dump and restore.
 

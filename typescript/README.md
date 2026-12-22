@@ -1185,7 +1185,7 @@ Check the current release notes before upgrading, because details such as the 7.
 
 ### 44. Can Node run TypeScript directly?
 
-Yes, with limits. Node.js can execute `.ts` files by stripping type annotations and replacing them with whitespace (`node file.ts`). It is enabled by default in current Node releases (it arrived behind a flag in 22.6, and is on by default in 23.6 and 22.18). Check the [Node.js documentation](https://nodejs.org/api/typescript.html) for the status in your version.
+Yes, with limits. Node.js can execute `.ts` files by stripping type annotations and replacing them with whitespace (`node file.ts`). It is enabled by default in current Node releases (it arrived behind a flag in 22.6, and is on by default in 23.6 and 22.18). Check the [Node.js documentation](https://nodejs.org/api/typescript.html) for the status in your version, or inspect `process.features.typescript` (`'strip'` when type stripping is on).
 
 Constraints:
 
@@ -1193,6 +1193,8 @@ Constraints:
 - Only erasable syntax works. Enums, namespaces with runtime values, parameter properties, and decorators need transformation and are not supported.
 - `tsconfig.json` is not used, so paths and other options do not apply, and relative imports must include the real file extension (`./util.ts`).
 - Types must be imported with `import type` or `type` modifiers.
+- JSX is not supported, and type stripping does not apply to files inside `node_modules`.
+- For older Node versions or unsupported syntax, use `tsx` or a build step.
 
 The `erasableSyntaxOnly` compiler option (TypeScript 5.8) makes `tsc` report syntax that type stripping cannot handle, and `verbatimModuleSyntax` keeps import semantics aligned.
 

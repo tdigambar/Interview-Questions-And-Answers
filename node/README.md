@@ -653,14 +653,16 @@ Rules: use `crypto.randomBytes`/`randomUUID`/`randomInt` for secrets, never `Mat
 
 ### 33. What are common security vulnerabilities in Node.js apps and how do you prevent them?
 
+This is a Node.js checklist. The concepts are explained in the [Application Security guide](../security/README.md), and Express-specific measures are in [Express question 25](../express/README.md#25-what-are-the-main-security-best-practices-for-express-applications).
+
 | Risk | Prevention |
 | --- | --- |
-| Injection (SQL, NoSQL, command) | Parameterized queries, validate input with schemas, `execFile`/`spawn` with an argument array and no shell |
+| Injection (SQL, NoSQL, command) | Parameterized queries, validate input with schemas, `execFile`/`spawn` with an argument array and no shell ([SQL injection](../security/README.md#21-what-is-sql-injection-and-how-do-you-prevent-it)) |
 | XSS | Escape output, CSP header, `httpOnly` cookies |
 | Path traversal | Resolve and check `path.resolve(root, input).startsWith(root + path.sep)`, or use `root` options |
 | SSRF | Allowlist hosts, block private/link-local IP ranges after DNS resolution, disable redirects |
-| Prototype pollution | Reject `__proto__`/`constructor`/`prototype` keys, avoid unsafe deep merge, use `Object.create(null)` or `Map`, `--disable-proto=delete` |
-| ReDoS | Avoid nested quantifiers, cap input length, use `re2` for untrusted patterns |
+| Prototype pollution | Reject `__proto__`/`constructor`/`prototype` keys, avoid unsafe deep merge (question 46) |
+| ReDoS | Avoid nested quantifiers, cap input length, use `re2` for untrusted patterns (question 46) |
 | Broken auth | Short-lived tokens, hashed passwords, rate-limit login, secure cookie flags |
 | Insecure dependencies | `npm audit`, lockfile, `npm ci`, Dependabot/Renovate, review new packages |
 | Secrets leakage | Environment or secret manager, no secrets in logs or repo |
@@ -668,14 +670,7 @@ Rules: use `crypto.randomBytes`/`randomUUID`/`randomInt` for secrets, never `Mat
 | Weak randomness | `crypto.randomBytes`, not `Math.random()` |
 | Missing headers | `helmet` (Express) |
 
-Also: do not use `eval`, `new Function` or `vm` with untrusted code (`vm` is not a security boundary), run as a non-root user, and keep Node updated because security releases fix runtime CVEs.
-
-```javascript
-import { execFile } from 'node:child_process';
-// safe: no shell, arguments passed as an array
-execFile('convert', [inputPath, '-resize', '200x200', outputPath], callback);
-// unsafe: exec(`convert ${userInput} ...`) allows shell injection
-```
+Also: do not use `eval`, `new Function` or `vm` with untrusted code (`vm` is not a security boundary), run as a non-root user, and keep Node updated because security releases fix runtime CVEs. For command injection, pass arguments as an array: `execFile('convert', [inputPath, '-resize', '200x200', outputPath], callback)`, never `exec` with a concatenated string.
 
 ### 34. How do you work with databases and connection pools?
 
@@ -725,7 +720,7 @@ async function cached(key, ttlMs, load) {
 }
 ```
 
-The sample has no size bound and no protection against a **cache stampede** (many concurrent misses on one key). Store the in-flight promise instead of the value to coalesce them. Also plan invalidation (TTL, write-through, event-based).
+The sample has no size bound and no protection against a **cache stampede** (many concurrent misses on one key). Store the in-flight promise instead of the value to coalesce them. Also plan invalidation (TTL, write-through, event-based). Caching strategies and invalidation in general are covered in [System Design question 5](../system-design/README.md#5-what-are-the-caching-strategies-and-how-do-you-invalidate-a-cache).
 
 ### 36. How should you log in a Node.js service?
 
@@ -748,11 +743,12 @@ async function shutdown(signal) {
   clearTimeout(force);
   process.exitCode = 0;
 }
+// To force-close sockets that outlive the grace period, call server.closeAllConnections() (Node 18.2+) before exiting.
 
 for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, () => shutdown(signal));
 ```
 
-Fail the readiness probe first so the load balancer drains traffic. Under Windows, signals other than `SIGINT`/`SIGBREAK` have limited support. Avoid `process.exit()` before `await`s finish.
+Fail the readiness probe first so the load balancer drains traffic. The Express version of this is in [Express question 29](../express/README.md#29-how-do-you-shut-down-an-express-server-gracefully). Under Windows, signals other than `SIGINT`/`SIGBREAK` have limited support. Avoid `process.exit()` before `await`s finish.
 
 ---
 
@@ -904,24 +900,11 @@ Without grants, file reads and writes, child processes, workers and native addon
 - Pin versions, and use a private registry or mirror in sensitive environments.
 - Remove dependencies you can replace with built-ins (question 11).
 
+General supply-chain practices (SLSA, signing, provenance) are in the [Application Security guide](../security/README.md#45-how-do-you-secure-the-software-supply-chain).
+
 ### 46. What are prototype pollution and ReDoS?
 
-**Prototype pollution**: attacker-controlled keys such as `__proto__` or `constructor.prototype` are written into an object, changing `Object.prototype` for the whole process. It happens in unsafe recursive merges, `lodash.set`-style helpers and query-string parsers.
-
-```javascript
-function merge(target, source) {            // vulnerable
-  for (const key in source) {
-    if (typeof source[key] === 'object') merge(target[key] ??= {}, source[key]);
-    else target[key] = source[key];
-  }
-}
-merge({}, JSON.parse('{"__proto__": {"isAdmin": true}}'));
-console.log({}.isAdmin);   // true: every object is now polluted
-```
-
-Defenses: skip `__proto__`, `constructor` and `prototype` keys, validate with a strict schema, use `Map` or `Object.create(null)` for dictionaries, `Object.hasOwn()` for checks, freeze prototypes (`Object.freeze(Object.prototype)`) or start with `node --disable-proto=delete`, and keep libraries patched.
-
-**ReDoS** (regular expression denial of service): a regex with nested or overlapping quantifiers (`/(a+)+$/`) takes exponential time on crafted input and blocks the event loop. Defenses: avoid ambiguous patterns, cap input length, use linear-time engines such as `re2`, and run untrusted patterns in a worker with a timeout. `vm` timeouts are not a reliable protection.
+Both are covered in the Application Security guide: [prototype pollution](../security/README.md#17-what-is-prototype-pollution) and [ReDoS](../security/README.md#18-what-is-redos-and-how-do-you-avoid-it). The Node-specific points are that pollution changes `Object.prototype` for the whole process, so one bad request affects every later request, and that Node runs JavaScript on one thread, so one catastrophic regex match blocks the event loop for all clients. Node-specific hardening: start with `node --disable-proto=delete`, and use `Object.hasOwn()`, `Map` or `Object.create(null)` for dictionaries built from user input.
 
 ### 47. How do you use Web Streams and stream-based transformation in Node?
 
@@ -972,9 +955,7 @@ Handle authentication on connect, apply limits (message size, rate), clean up on
 
 ### 51. Can Node.js run TypeScript directly?
 
-In Node 24 (and, I believe, 22.18+) Node strips type annotations at runtime when you run a `.ts` file (`node app.ts`), with no flag. Earlier versions needed `--experimental-strip-types` (22.6+). It only supports **erasable syntax**: no `enum`, `namespace`, parameter properties or JSX. No type checking happens, so keep running `tsc --noEmit` in CI. Imports need the real extension (`import './a.ts'`). Use `tsx` or a build step for the unsupported features, and for older Node versions. Type stripping does not apply to files inside `node_modules`.
-
-To check the feature in your version: `process.features.typescript` (`'strip'` on Node 24.13).
+Yes, with limits. Current Node releases strip type annotations when you run a `.ts` file (`node app.ts`). It supports only erasable syntax (no `enum`, parameter properties or JSX) and does no type checking, so keep running `tsc --noEmit` in CI. Use `tsx` or a build step for unsupported syntax or older Node versions. Details and version history: [TypeScript question 44](../typescript/README.md#44-can-node-run-typescript-directly).
 
 ### 52. How does Node.js compare with Deno and Bun?
 

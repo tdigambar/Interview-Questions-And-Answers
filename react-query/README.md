@@ -2,6 +2,8 @@
 
 Interview questions on TanStack Query v5 (`@tanstack/react-query`) for server-state management in React. v5 requires React 18 or later. Differences from v3 and v4 are called out where they matter for interviews.
 
+Related: [Redux](../redux/README.md) covers RTK Query, the Redux Toolkit equivalent (tags, cache lifetime, optimistic updates). [Next.js](../next/README.md) covers server-side caching and rendering. Generic caching theory is in [System Design question 5](../system-design/README.md#5-what-are-the-caching-strategies-and-how-do-you-invalidate-a-cache).
+
 ## Table of Contents
 
 - [Basic](#basic)
@@ -193,7 +195,7 @@ Set `retry: false` in tests so failures show up immediately.
 
 ### 10. TanStack Query vs Redux: what is the difference?
 
-TanStack Query manages **server state** (async, shared, can be stale). Redux manages **client state** (synchronous, app-owned, such as UI state and workflows). Most apps that move API data into TanStack Query find they need little or no global client state. They are not exclusive: RTK Query is Redux Toolkit's own alternative (see the [Redux guide](../redux/README.md)).
+TanStack Query manages **server state** (async, shared, can be stale). Redux manages **client state** (synchronous, app-owned, such as UI state and workflows). Most apps that move API data into TanStack Query find they need little or no global client state. They are not exclusive: RTK Query is Redux Toolkit's own alternative (see the [Redux guide](../redux/README.md#21-what-is-rtk-query)).
 
 ## Intermediate
 
@@ -488,7 +490,7 @@ export const loader = (queryClient: QueryClient) => async ({ params }) =>
 
 ### 25. How do you do SSR and hydration (Next.js)?
 
-Prefetch on the server into a per-request `QueryClient`, `dehydrate` it, and wrap the client tree in `HydrationBoundary`. The client gets the data with no loading state.
+This is the TanStack Query setup. For how hydration works and what causes hydration errors in Next.js, see [Next.js question 37](../next/README.md#37-how-does-hydration-work-and-what-causes-hydration-errors). Prefetch on the server into a per-request `QueryClient`, `dehydrate` it, and wrap the client tree in `HydrationBoundary`. The client gets the data with no loading state.
 
 ```tsx
 // app/todos/page.tsx (Server Component)

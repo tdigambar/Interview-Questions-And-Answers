@@ -2,6 +2,8 @@
 
 Core CSS concepts and modern features (layers, container queries, :has(), nesting) for frontend interviews.
 
+**Related:** [Web Performance and Frontend Tooling](../web-performance/README.md) · [HTML](../html/README.md) · [Tailwind CSS](../tailwind/README.md)
+
 ## Table of Contents
 
 - [Basic Level](#basic-level)
@@ -21,27 +23,28 @@ Core CSS concepts and modern features (layers, container queries, :has(), nestin
   - [13. How do Flexbox and Grid differ, and when do you choose each?](#13-how-do-flexbox-and-grid-differ-and-when-do-you-choose-each)
   - [14. How does the flex shorthand work?](#14-how-does-the-flex-shorthand-work)
   - [15. How do you build responsive grids with CSS Grid?](#15-how-do-you-build-responsive-grids-with-css-grid)
-  - [16. What is subgrid?](#16-what-is-subgrid)
-  - [17. How do you make a layout responsive?](#17-how-do-you-make-a-layout-responsive)
-  - [18. What are CSS custom properties and how do they differ from preprocessor variables?](#18-what-are-css-custom-properties-and-how-do-they-differ-from-preprocessor-variables)
-  - [19. What are transitions and animations, and which properties are cheap to animate?](#19-what-are-transitions-and-animations-and-which-properties-are-cheap-to-animate)
-  - [20. How do you animate to and from display none or auto height?](#20-how-do-you-animate-to-and-from-display-none-or-auto-height)
-  - [21. What does :has() do and what are other useful modern selectors?](#21-what-does-has-do-and-what-are-other-useful-modern-selectors)
-  - [22. What is native CSS nesting?](#22-what-is-native-css-nesting)
-  - [23. What are CSS logical properties?](#23-what-are-css-logical-properties)
-  - [24. What is a CSS reset versus normalize?](#24-what-is-a-css-reset-versus-normalize)
+  - [16. How do you display five boxes in a row without flexbox, margin or padding?](#16-how-do-you-display-five-boxes-in-a-row-without-flexbox-margin-or-padding)
+  - [17. What is subgrid?](#17-what-is-subgrid)
+  - [18. How do you make a layout responsive?](#18-how-do-you-make-a-layout-responsive)
+  - [19. What are CSS custom properties and how do they differ from preprocessor variables?](#19-what-are-css-custom-properties-and-how-do-they-differ-from-preprocessor-variables)
+  - [20. What are transitions and animations, and which properties are cheap to animate?](#20-what-are-transitions-and-animations-and-which-properties-are-cheap-to-animate)
+  - [21. How do you animate to and from display none or auto height?](#21-how-do-you-animate-to-and-from-display-none-or-auto-height)
+  - [22. What does :has() do and what are other useful modern selectors?](#22-what-does-has-do-and-what-are-other-useful-modern-selectors)
+  - [23. What is native CSS nesting?](#23-what-is-native-css-nesting)
+  - [24. What are CSS logical properties?](#24-what-are-css-logical-properties)
+  - [25. What is a CSS reset versus normalize?](#25-what-is-a-css-reset-versus-normalize)
 - [Advanced Level](#advanced-level)
-  - [25. What is a stacking context and how does z-index work?](#25-what-is-a-stacking-context-and-how-does-z-index-work)
-  - [26. What is a block formatting context (BFC) and what does it solve?](#26-what-is-a-block-formatting-context-bfc-and-what-does-it-solve)
-  - [27. What is margin collapsing?](#27-what-is-margin-collapsing)
-  - [28. What are container queries?](#28-what-are-container-queries)
-  - [29. How do modern color features work (color-mix, relative colors, oklch, light-dark)?](#29-how-do-modern-color-features-work-color-mix-relative-colors-oklch-light-dark)
-  - [30. What is CSS containment and content-visibility?](#30-what-is-css-containment-and-content-visibility)
-  - [31. How do you write maintainable CSS at scale?](#31-how-do-you-write-maintainable-css-at-scale)
-  - [32. What do CSS preprocessors still offer now that CSS has variables and nesting?](#32-what-do-css-preprocessors-still-offer-now-that-css-has-variables-and-nesting)
-  - [33. What are scroll-driven animations?](#33-what-are-scroll-driven-animations)
-  - [34. What is CSS anchor positioning?](#34-what-is-css-anchor-positioning)
-  - [35. How do you optimize CSS performance?](#35-how-do-you-optimize-css-performance)
+  - [26. What is a stacking context and how does z-index work?](#26-what-is-a-stacking-context-and-how-does-z-index-work)
+  - [27. What is a block formatting context (BFC) and what does it solve?](#27-what-is-a-block-formatting-context-bfc-and-what-does-it-solve)
+  - [28. What is margin collapsing?](#28-what-is-margin-collapsing)
+  - [29. What are container queries?](#29-what-are-container-queries)
+  - [30. How do modern color features work (color-mix, relative colors, oklch, light-dark)?](#30-how-do-modern-color-features-work-color-mix-relative-colors-oklch-light-dark)
+  - [31. What is CSS containment and content-visibility?](#31-what-is-css-containment-and-content-visibility)
+  - [32. How do you write maintainable CSS at scale?](#32-how-do-you-write-maintainable-css-at-scale)
+  - [33. What do CSS preprocessors still offer now that CSS has variables and nesting?](#33-what-do-css-preprocessors-still-offer-now-that-css-has-variables-and-nesting)
+  - [34. What are scroll-driven animations?](#34-what-are-scroll-driven-animations)
+  - [35. What is CSS anchor positioning?](#35-what-is-css-anchor-positioning)
+  - [36. How do you optimize CSS performance?](#36-how-do-you-optimize-css-performance)
 
 ## Basic Level
 
@@ -232,7 +235,80 @@ Named areas make page layouts readable:
 .page > header { grid-area: header; }
 ```
 
-### 16. What is subgrid?
+### 16. How do you display five boxes in a row without flexbox, margin or padding?
+Use `inline-block`, Grid, floats or table display. The same markup works for all of them:
+
+```html
+<div class="row">
+  <div class="box">1</div>
+  <div class="box">2</div>
+  <div class="box">3</div>
+  <div class="box">4</div>
+  <div class="box">5</div>
+</div>
+```
+
+**Grid (modern, cleanest):**
+
+```css
+.row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr); /* five equal columns */
+}
+.box {
+  box-sizing: border-box;
+  height: 100px;
+  border: 1px solid #9c27b0;
+  background: #f3e5f5;
+  text-align: center;
+  line-height: 100px;
+}
+```
+
+**`inline-block` with `font-size: 0` on the parent:** inline-blocks are separated by the whitespace between the tags in the HTML. Setting `font-size: 0` on the container removes that gap, so five boxes of `20%` fit on one line. Restore the font size on the boxes.
+
+```css
+.row { font-size: 0; width: 100%; }
+.box {
+  display: inline-block;
+  width: 20%;
+  box-sizing: border-box;
+  vertical-align: top;
+  font-size: 16px;
+  height: 100px;
+  border: 1px solid #2196f3;
+  background: #e3f2fd;
+  text-align: center;
+  line-height: 100px;
+}
+```
+
+**Float (older):** floated boxes sit side by side, and the container needs a clearing method such as `overflow: hidden`.
+
+```css
+.row { overflow: hidden; } /* clears the floats */
+.box {
+  float: left;
+  width: 20%;
+  box-sizing: border-box;
+  height: 100px;
+  border: 1px solid #ff9800;
+  background: #fff3e0;
+  text-align: center;
+  line-height: 100px;
+}
+```
+
+**Table layout:** `display: table` on the container and `display: table-cell` on the boxes gives equal-width columns without whitespace gaps.
+
+```css
+.row { display: table; table-layout: fixed; width: 100%; }
+.box { display: table-cell; }
+```
+
+Prefer Grid in modern browsers. `inline-block` works everywhere but needs the whitespace fix, and floats need clearing.
+
+### 17. What is subgrid?
 `subgrid` lets a nested grid use its parent's tracks, so items in different cards align across cards. It is supported in all major browsers (since late 2023).
 
 ```css
@@ -244,7 +320,7 @@ Named areas make page layouts readable:
 }
 ```
 
-### 17. How do you make a layout responsive?
+### 18. How do you make a layout responsive?
 Start mobile-first, use fluid sizes, and add media queries only where the design breaks. Always include `<meta name="viewport" content="width=device-width, initial-scale=1">` in the HTML.
 
 ```css
@@ -261,7 +337,7 @@ h1 { font-size: clamp(1.75rem, 1rem + 3vw, 3rem); }
 
 Media queries can also test user preferences such as `prefers-color-scheme`, `prefers-reduced-motion`, `hover` and `pointer`.
 
-### 18. What are CSS custom properties and how do they differ from preprocessor variables?
+### 19. What are CSS custom properties and how do they differ from preprocessor variables?
 Custom properties (`--name`) are resolved at runtime, cascade and inherit, can be changed in JavaScript or per element or media query, and work in any property value. Sass variables are compile-time only.
 
 ```css
@@ -281,7 +357,7 @@ Register typed properties with `@property` to make them animatable and type-chec
 @property --angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 ```
 
-### 19. What are transitions and animations, and which properties are cheap to animate?
+### 20. What are transitions and animations, and which properties are cheap to animate?
 A transition animates between two states when a property changes. A keyframe animation runs on its own and can have many steps. Animating `transform` and `opacity` is cheapest because browsers can do it on the compositor without layout or paint. Animating `width`, `height`, `top` or `margin` triggers layout.
 
 ```css
@@ -294,7 +370,7 @@ A transition animates between two states when a property changes. A keyframe ani
 
 Respect `prefers-reduced-motion`. `will-change` is a last-resort hint and should not be applied broadly.
 
-### 20. How do you animate to and from display none or auto height?
+### 21. How do you animate to and from display none or auto height?
 Modern CSS has `@starting-style` and `transition-behavior: allow-discrete` for entry/exit of elements with `display` changes, and `interpolate-size: allow-keywords` for animating to `height: auto`. Both are recent and not in every browser, so check current support before relying on them.
 
 ```css
@@ -308,7 +384,7 @@ Modern CSS has `@starting-style` and `transition-behavior: allow-discrete` for e
 
 The older approach uses `grid-template-rows: 0fr` to `1fr` for height animation.
 
-### 21. What does :has() do and what are other useful modern selectors?
+### 22. What does :has() do and what are other useful modern selectors?
 `:has()` is a relational ("parent") selector that matches an element if the selector inside matches relative to it. It is supported in all major browsers (since late 2023). `:is()` and `:where()` group selectors, and `:not()` negates. `:focus-visible` shows focus only for keyboard-like interaction.
 
 ```css
@@ -318,7 +394,7 @@ form:has(:focus-visible) { outline: 2px solid; }
 :is(h1, h2, h3):hover { text-decoration: underline; }
 ```
 
-### 22. What is native CSS nesting?
+### 23. What is native CSS nesting?
 Nesting lets you write child rules inside a parent rule without a preprocessor. It is supported in all modern browsers (since 2023). Use `&` to refer to the parent selector. Nested type selectors are allowed in current implementations.
 
 ```css
@@ -330,7 +406,7 @@ Nesting lets you write child rules inside a parent rule without a preprocessor. 
 }
 ```
 
-### 23. What are CSS logical properties?
+### 24. What are CSS logical properties?
 They replace physical directions (left, right, top, bottom) with flow-relative ones (inline/block, start/end), so layouts adapt to writing modes and RTL languages.
 
 ```css
@@ -342,7 +418,7 @@ They replace physical directions (left, right, top, bottom) with flow-relative o
 }
 ```
 
-### 24. What is a CSS reset versus normalize?
+### 25. What is a CSS reset versus normalize?
 A reset removes or standardises most user-agent styles (for example margins, list styles). Normalize.css keeps useful defaults and only fixes cross-browser inconsistencies. Modern projects usually use a small custom reset (box-sizing, image max-width, form font inheritance) or the reset included in their framework (Tailwind's Preflight).
 
 ```css
@@ -353,21 +429,21 @@ input, button, textarea, select { font: inherit; }
 
 ## Advanced Level
 
-### 25. What is a stacking context and how does z-index work?
+### 26. What is a stacking context and how does z-index work?
 `z-index` only compares elements within the same stacking context. A new stacking context is created by the root element, positioned elements with a `z-index` other than `auto`, and elements with `opacity < 1`, `transform`, `filter`, `isolation: isolate`, `contain: paint`, `will-change` for those properties, and flex/grid children with `z-index`. A child can never rise above a sibling context of its parent, however high its z-index. Fix "z-index doesn't work" bugs by finding the ancestor that creates the context, or use `isolation: isolate` deliberately on a component.
 
 ```css
 .modal-wrapper { isolation: isolate; } /* contains inner z-index values */
 ```
 
-### 26. What is a block formatting context (BFC) and what does it solve?
+### 27. What is a block formatting context (BFC) and what does it solve?
 A BFC is an independent layout region. Its contents do not affect outside layout, floats are contained, and margins of children do not collapse through its boundary. It is created by the root, floats, absolutely positioned elements, `display: flow-root`, `display: flex`/`grid` containers (for their children), `inline-block`, and `overflow` other than `visible`. `display: flow-root` is the clean way to contain floats or stop margin collapsing.
 
 ```css
 .clearfix { display: flow-root; }
 ```
 
-### 27. What is margin collapsing?
+### 28. What is margin collapsing?
 Adjacent vertical margins of block boxes combine into one margin equal to the largest (or the sum of a positive and a negative one). This happens between siblings, between a parent and its first or last child when nothing separates them (no padding, border or BFC), and for empty blocks. It does not occur in flex or grid containers, or with floats and absolutely positioned elements.
 
 ```css
@@ -375,7 +451,7 @@ Adjacent vertical margins of block boxes combine into one margin equal to the la
 .b { margin-top: 20px; } /* gap between them is 30px, not 50px */
 ```
 
-### 28. What are container queries?
+### 29. What are container queries?
 They apply styles based on the size of a parent container instead of the viewport, so components adapt to where they are placed. A container must declare `container-type`. Size container queries are supported in all major browsers (since 2023).
 
 ```css
@@ -389,7 +465,7 @@ They apply styles based on the size of a parent container instead of the viewpor
 
 Container units (`cqi`, `cqw`) size things relative to the container.
 
-### 29. How do modern color features work (color-mix, relative colors, oklch, light-dark)?
+### 30. How do modern color features work (color-mix, relative colors, oklch, light-dark)?
 ```css
 :root { color-scheme: light dark; }
 
@@ -403,7 +479,7 @@ Container units (`cqi`, `cqw`) size things relative to the container.
 
 `color-mix()`, `light-dark()` and relative color syntax are available in current evergreen browsers. Check support if you need older ones. `oklch` and `display-p3` allow wider-gamut colors than sRGB hex.
 
-### 30. What is CSS containment and content-visibility?
+### 31. What is CSS containment and content-visibility?
 `contain` tells the browser a subtree is independent, which limits the scope of layout, style and paint recalculation. `content-visibility: auto` skips rendering of off-screen content until it nears the viewport, improving initial render of long pages. Pair it with `contain-intrinsic-size` to avoid scrollbar jumps.
 
 ```css
@@ -413,7 +489,7 @@ Container units (`cqi`, `cqw`) size things relative to the container.
 
 `contain: strict` is `size layout paint style`, and `size` containment needs explicit dimensions.
 
-### 31. How do you write maintainable CSS at scale?
+### 32. How do you write maintainable CSS at scale?
 Common approaches: BEM naming, utility-first CSS (Tailwind), CSS Modules (build-time scoped class names), cascade layers for ordering, and custom properties for design tokens. Keep specificity low and flat, avoid `!important` and ID selectors, and avoid deep nesting. Runtime CSS-in-JS libraries (styled-components, Emotion) add JavaScript cost and are poorly suited to React Server Components, so many teams moved to CSS Modules, Tailwind or zero-runtime solutions (vanilla-extract, Panda CSS).
 
 ```css
@@ -422,7 +498,7 @@ Common approaches: BEM naming, utility-first CSS (Tailwind), CSS Modules (build-
 .card--featured { }
 ```
 
-### 32. What do CSS preprocessors still offer now that CSS has variables and nesting?
+### 33. What do CSS preprocessors still offer now that CSS has variables and nesting?
 Sass and similar tools still provide mixins, functions, loops, partials with `@use`, and math at compile time. Native custom properties, nesting, `calc()` and `color-mix()` cover most of what teams used preprocessors for, so a preprocessor is now optional rather than default.
 
 ```scss
@@ -431,7 +507,7 @@ Sass and similar tools still provide mixins, functions, loops, partials with `@u
 .hero { @include respond(48rem) { padding: math.div(32px, 2); } }
 ```
 
-### 33. What are scroll-driven animations?
+### 34. What are scroll-driven animations?
 They link an animation's progress to scroll position (`scroll()`) or an element's visibility in its scroll container (`view()`), without JavaScript. They are supported in Chromium and Safari, and Firefox support is partial or behind a flag at the time of writing, so verify before shipping and provide a fallback.
 
 ```css
@@ -447,7 +523,7 @@ They link an animation's progress to scroll position (`scroll()`) or an element'
 }
 ```
 
-### 34. What is CSS anchor positioning?
+### 35. What is CSS anchor positioning?
 It positions an element (such as a tooltip or popover) relative to another element, with automatic fallback when it would overflow the viewport. Support is newer than the features above (Chromium first), so check current browser support. Use `anchor-name`, `position-anchor` and `position-area`, or the `anchor()` function.
 
 ```css
@@ -462,7 +538,7 @@ It positions an element (such as a tooltip or popover) relative to another eleme
 }
 ```
 
-### 35. How do you optimize CSS performance?
+### 36. How do you optimize CSS performance?
 - Ship less CSS: remove unused rules, split critical CSS, and load non-critical CSS without blocking render.
 - Stylesheets in `<head>` block rendering, so keep them small and cached with long max-age and hashed file names.
 - Animate `transform` and `opacity`. Avoid layout thrashing from reading and writing layout in loops in JavaScript.

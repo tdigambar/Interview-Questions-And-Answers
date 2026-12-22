@@ -440,7 +440,7 @@ db.jobs.findOneAndUpdate(
 );
 ```
 
-- **Optimistic concurrency**: keep a `version` field. Update with `{ _id, version: 3 }` and `$inc: { version: 1 }`. If `matchedCount` is 0, reload and retry.
+- **Optimistic concurrency** (compare [SQL question 32](../sql/README.md#32-what-are-pessimistic-and-optimistic-locking) and [DynamoDB question 16](../aws/dynamodb.md#16-what-is-optimistic-locking)): keep a `version` field. Update with `{ _id, version: 3 }` and `$inc: { version: 1 }`. If `matchedCount` is 0, reload and retry.
 - **Upserts** can create duplicates under concurrency unless a unique index covers the query fields. With one, the loser gets a duplicate key error, which you can retry.
 - Use a transaction (question 23) only when several documents must change together.
 
@@ -537,7 +537,7 @@ db.orders.find().readPref("secondaryPreferred").readConcern("majority");
 
 ### 23. How do multi-document transactions work, and what are their limits?
 
-Transactions give ACID guarantees across documents, collections and (since 4.2) shards. Use them when several documents must change together. Single-document atomicity is cheaper and usually enough if the schema embeds related data.
+Transactions give ACID guarantees across documents, collections and (since 4.2) shards. For ACID and isolation levels in general, see [SQL question 30](../sql/README.md#30-what-are-transactions-and-acid) and [question 31](../sql/README.md#31-what-are-the-isolation-levels-and-which-anomalies-does-each-allow). Use them when several documents must change together. Single-document atomicity is cheaper and usually enough if the schema embeds related data.
 
 ```javascript
 // mongosh
@@ -675,9 +675,11 @@ Atlas offers both. MongoDB has also announced Search and Vector Search for self-
 
 ### 28. What are the MongoDB security best practices?
 
-- **Enable authentication and authorization.** A self-managed `mongod` started without `security.authorization: enabled` accepts any connection. The default mechanism is SCRAM-SHA-256. Use roles with least privilege, not `root`.
-- **Restrict the network.** Bind to specific interfaces, use firewalls and private networking, and never expose port 27017 to the internet.
-- **Encrypt in transit** with TLS.
+These are the MongoDB-specific items. General principles (least privilege, TLS, secrets, injection) are in the [Application Security guide](../security/README.md). NoSQL operator injection is covered in [Security question 21](../security/README.md#21-what-is-sql-injection-and-how-do-you-prevent-it).
+
+- **Enable authentication and authorization.** A self-managed `mongod` started without `security.authorization: enabled` accepts any connection. The default mechanism is SCRAM-SHA-256. Use built-in or custom roles rather than `root`.
+- **Restrict the network.** Bind `net.bindIp` to specific interfaces, and never expose port 27017 to the internet.
+- **Encrypt in transit** with TLS (`net.tls.mode`).
 - **Encrypt at rest.** Native encryption at rest is an Enterprise and Atlas feature. Community can use disk or volume encryption.
 - **Field-level encryption.** Client-side field level encryption and Queryable Encryption keep chosen fields encrypted from the server's point of view.
 - **Audit** (Enterprise and Atlas), and keep drivers and servers patched.

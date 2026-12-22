@@ -2,6 +2,8 @@
 
 Application security questions for backend and full-stack developers, with short Node.js examples. Code marked **Vulnerable** is intentionally insecure and must not be copied. References: OWASP Top 10:2025, OWASP API Security Top 10:2023, OWASP ASVS 5.0, NIST SP 800-63B, and the relevant RFCs.
 
+This guide is the canonical place for security concepts. Framework and database guides link here: [SQL](../sql/README.md), [Node.js](../node/README.md), [Express](../express/README.md), [GraphQL](../graphql/README.md), [Next.js](../next/README.md), [AWS](../aws/README.md), [MongoDB](../mongodb/README.md), [PostgreSQL](../postgresql/README.md).
+
 ## Table of Contents
 
 - [Fundamentals](#fundamentals)
@@ -372,7 +374,7 @@ const good = path.join('/srv/uploads', crypto.randomUUID() + ext);
 
 ### 17. What is prototype pollution?
 
-In JavaScript, attacker-controlled keys such as `__proto__`, `constructor` or `prototype` can modify `Object.prototype` during unsafe merges or deep assignments. Every object then inherits the polluted property, which can bypass authorization checks (`user.isAdmin`) or reach code execution through gadgets.
+In JavaScript, attacker-controlled keys such as `__proto__`, `constructor` or `prototype` can modify `Object.prototype` during unsafe merges or deep assignments. Every object then inherits the polluted property, which can bypass authorization checks (`user.isAdmin`) or reach code execution through gadgets. Typical entry points are recursive merges, `lodash.set`-style path setters and query-string parsers.
 
 ```js
 // Vulnerable: recursive merge copies "__proto__"
@@ -419,7 +421,7 @@ const good = /^a+$/;
 if (input.length > 256 || !good.test(input)) throw new Error('Invalid');
 ```
 
-Defenses: cap input length before matching, avoid nested quantifiers and overlapping alternations, prefer parsers or validators over hand-written regexes, test patterns with a tool such as `safe-regex` or `recheck`, and consider a linear-time engine such as RE2 (`re2` package) for untrusted input.
+Defenses: cap input length before matching, avoid nested quantifiers and overlapping alternations, prefer parsers or validators over hand-written regexes, test patterns with a tool such as `safe-regex` or `recheck`, and consider a linear-time engine such as RE2 (`re2` package) for untrusted input. If you must run untrusted patterns, do it in a worker with a timeout. `vm` timeouts are not a reliable protection.
 
 ### 19. What is XXE?
 
@@ -468,7 +470,7 @@ const rows2 = await db.query('SELECT * FROM users WHERE email = $1', [email]);
 Defenses:
 
 1. **Parameterized queries / prepared statements.** ORMs are safe only when you use their parameter binding, not raw string interpolation.
-2. Allow-list identifiers that cannot be parameterized (column and table names, `ORDER BY`).
+2. Allow-list identifiers and keywords that cannot be parameterized (table and column names, `ORDER BY`, `ASC`/`DESC`). Map user choices to a fixed set in code. Placeholder syntax differs by driver (`$1`, `?`, `@name`).
 3. Least-privilege database accounts (no `DROP`, no superuser).
 4. For NoSQL, cast inputs to the expected type (`String(req.body.email)`) so objects cannot inject operators.
 5. For OS commands, use `execFile` with an argument array, never `exec` with a concatenated string.
@@ -479,7 +481,7 @@ import { execFile } from 'node:child_process';
 execFile('convert', [name, 'out.png'], cb); // Secure: no shell
 ```
 
-Input escaping and WAFs are not substitutes for parameterization.
+Avoid dynamic SQL inside stored procedures, or build it with `sp_executesql` and parameters, `QUOTENAME` (SQL Server), or `format('%I')` / `quote_ident` (PostgreSQL). Escaping functions are error-prone and depend on the connection character set. Input escaping and WAFs are not substitutes for parameterization. For the SQL-focused answer, see [SQL question 36](../sql/README.md#36-how-do-you-prevent-sql-injection).
 
 ---
 

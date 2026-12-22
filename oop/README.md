@@ -152,6 +152,8 @@ Drawbacks:
 
 Composition builds behavior by holding references to other objects (**has-a**) and delegating to them. This guideline comes from the Gang of Four book. It is a default, not a ban on inheritance.
 
+Beyond the coupling described above, inheritance fixes the relationship at compile time and invites [Liskov](../solid/README.md#3-liskov-substitution-principle-lsp) violations. Composition assembles behavior from collaborators that can be swapped.
+
 Composition gives you:
 
 - Behavior that can change at runtime (swap a collaborator).
@@ -181,7 +183,30 @@ console.log(new Vehicle(new PetrolEngine()).drive());   // driving on petrol
 console.log(new Vehicle(new ElectricEngine()).drive()); // driving on electric
 ```
 
-Use inheritance when the subtype truly satisfies the parent's contract everywhere (see [Liskov](#11-what-is-the-liskov-substitution-principle)), the hierarchy is shallow and stable, and the base class is designed for extension. The Strategy, Decorator and State patterns are composition-based alternatives to subclassing.
+Inheriting only to reuse a helper ties the class to one implementation. Holding the helper as a collaborator keeps it replaceable:
+
+```typescript
+interface Logger { log(msg: string): void }
+
+// Inheritance: ties the service to one logging implementation.
+class ConsoleLogger implements Logger {
+  log(msg: string): void { console.log(msg); }
+}
+class ReportServiceInherited extends ConsoleLogger {
+  run(): void { this.log("running"); }
+}
+
+// Composition: the logger is a replaceable part.
+class ReportService {
+  constructor(private logger: Logger) {}
+  run(): void { this.logger.log("running"); }
+}
+
+new ReportServiceInherited().run();
+new ReportService({ log: (m) => console.log(`[custom] ${m}`) }).run();
+```
+
+Use inheritance when the subtype truly satisfies the parent's contract everywhere (see [Liskov](#11-what-is-the-liskov-substitution-principle)), the hierarchy is shallow and stable, and the base class is designed for extension (framework classes such as `Error` are typical). Composition costs a little forwarding code. The Strategy, Decorator and State patterns are composition-based alternatives to subclassing. In SOLID terms, see [Why prefer composition over inheritance?](../solid/README.md#7-why-prefer-composition-over-inheritance).
 
 ### 6. What is polymorphism and what kinds exist?
 
@@ -231,10 +256,10 @@ console.log(first([1, 2, 3]), first(["a", "b"])); // 1 a
 
 Language notes:
 
-- **Java/C#/C++:** both are real. In Java, overloading is chosen from the *declared* type of the arguments, so `print(Object o)` is called for an `Object`-typed variable holding a `String`.
+- **Java/C#/C++:** both are real. Overloading is chosen from the *declared* type of the arguments. Java specifics (and a runnable example of this) are in [Java: overloading vs overriding](../java/README.md#8-what-is-the-difference-between-overloading-and-overriding).
 - **JavaScript/Python:** no overloading. A later definition replaces the earlier one. Use default parameters, `*args`, or runtime type checks.
 - **TypeScript:** overload *signatures* only describe the types accepted. There is still a single implementation that branches at runtime.
-- **C++/C#:** a method is overridden only if declared `virtual` (and `override`). Otherwise a same-named subclass method *hides* the parent's method, and the call is resolved from the static type. Java instance methods are virtual by default (`final` prevents overriding, `static` methods are hidden, not overridden).
+- **C++/C#:** a method is overridden only if declared `virtual` (and `override`). Otherwise a same-named subclass method *hides* the parent's method, and the call is resolved from the static type. Java instance methods are virtual by default.
 
 ```typescript
 class Calculator {
@@ -258,16 +283,16 @@ Both define a contract. An **abstract class** is a partially implemented base cl
 | Feature | Abstract class | Interface |
 |---------|----------------|-----------|
 | Instantiable | No | No |
-| Instance state (fields) | Yes | No (Java: only `public static final` constants) |
+| Instance state (fields) | Yes | No (some languages allow constants only) |
 | Constructors | Yes | No |
-| Method bodies | Yes | Java 8+ `default`/`static`, Java 9+ `private`; C# 8+ default members; TypeScript: none (signatures only) |
+| Method bodies | Yes | Language-dependent: none in TypeScript (signatures only), default members in Java and C# |
 | Multiple inheritance | A class extends one abstract class (Java, C#, TS) | A class implements many interfaces |
 | Access modifiers | Any | Members public (Java/C#) |
 | Typical relationship | is-a, shared implementation | can-do, shared capability |
 
 Per language:
 
-- **Java/C#:** single class inheritance, multiple interfaces. Since default methods, the gap is smaller, but interfaces still cannot hold instance state.
+- **Java/C#:** single class inheritance, multiple interfaces. Since default methods, the gap is smaller, but interfaces still cannot hold instance state. Java details (`default`, `static`, and `private` interface methods, `sealed` interfaces, functional interfaces) are in [Java: abstract class vs interface](../java/README.md#7-what-is-the-difference-between-an-abstract-class-and-an-interface).
 - **C++:** no `interface` keyword. An abstract class with only pure virtual functions plays that role, and multiple inheritance is allowed.
 - **Python:** `abc.ABC` and `@abstractmethod` provide abstract classes, and `typing.Protocol` gives structural interfaces. Multiple inheritance is allowed.
 - **TypeScript:** interfaces and type aliases exist only at compile time and leave no runtime code. `abstract class` produces a real JavaScript class. Classes can `implements` several interfaces.
@@ -395,80 +420,15 @@ class PlaceOrder {
 
 ### 11. What is the Liskov Substitution Principle?
 
-LSP: code written against a base type must keep working when given any subtype, with no surprises. A subtype is more than "has the same method names". It must honor the base type's **behavioral contract**:
+LSP: code written against a base type must keep working when given any subtype, with no surprises. A subtype must honor the base type's behavioral contract (preconditions, postconditions, invariants), not only its method signatures. The classic violation is a mutable `Square` extending `Rectangle`.
 
-- Preconditions cannot be strengthened (the subtype may not demand more from callers).
-- Postconditions cannot be weakened (the subtype must deliver at least as much).
-- Invariants of the base type must be preserved.
-- The subtype should not throw new kinds of exceptions or ignore methods (`throw new Error("not supported")`).
-
-The classic violation is `Square extends Rectangle`:
-
-```typescript
-class Rectangle {
-  constructor(protected w: number, protected h: number) {}
-  setWidth(w: number): void { this.w = w; }
-  setHeight(h: number): void { this.h = h; }
-  area(): number { return this.w * this.h; }
-}
-
-class Square extends Rectangle {
-  override setWidth(w: number): void { this.w = w; this.h = w; }
-  override setHeight(h: number): void { this.w = h; this.h = h; }
-}
-
-function stretch(r: Rectangle): number {
-  r.setWidth(5);
-  r.setHeight(4);
-  return r.area(); // callers expect 20
-}
-
-console.log(stretch(new Rectangle(1, 1))); // 20
-console.log(stretch(new Square(1, 1)));    // 16, the Rectangle contract is broken
-```
-
-A square is a rectangle mathematically, but a *mutable* square does not behave like a mutable rectangle. Fixes: make shapes immutable, or drop the inheritance and let both implement a `Shape` interface with `area()`. Another smell: a subclass that overrides a method only to throw `NotSupported` (`Penguin extends Bird` with `fly()`).
+The full answer, with the violation, the fix, contract rules, and how to spot violations, is in [Liskov Substitution Principle](../solid/README.md#3-liskov-substitution-principle-lsp). The formal rules come from [design by contract](#13-what-is-design-by-contract).
 
 ### 12. What is the Dependency Inversion Principle, and how does it differ from dependency injection?
 
-**Dependency Inversion Principle (DIP)**, the "D" in SOLID, has two parts:
+The Dependency Inversion Principle (DIP) says high-level policy and low-level details should both depend on abstractions owned by the high-level side. Dependency injection (DI) is a technique for supplying those collaborators from outside, so DIP is the design rule and DI is one mechanism. Injecting a concrete class still violates DIP.
 
-1. High-level modules should not depend on low-level modules. Both should depend on abstractions.
-2. Abstractions should not depend on details. Details depend on abstractions.
-
-"Inversion" means the source-code dependency points toward the abstraction, owned by the high-level policy, instead of toward the concrete low-level detail.
-
-**Dependency injection (DI)** is a technique: an object receives its collaborators from outside instead of creating them. **Inversion of Control (IoC)** is the general idea of a framework or caller controlling the wiring. DI is one way to apply DIP, but DIP is the design principle and DI is only the mechanism. Injecting a concrete class still violates DIP.
-
-```typescript
-// Without DIP: high-level code builds and depends on a concrete detail
-class SmtpMailer { send(to: string, body: string): void { console.log(`SMTP ${to}: ${body}`); } }
-class SignupBad {
-  private mailer = new SmtpMailer(); // hard-wired
-  run(email: string): void { this.mailer.send(email, "Welcome"); }
-}
-
-// With DIP + constructor injection
-interface Mailer { send(to: string, body: string): void; }
-
-class Signup {
-  constructor(private mailer: Mailer) {}
-  run(email: string): void { this.mailer.send(email, "Welcome"); }
-}
-
-class SmtpAdapter implements Mailer {
-  send(to: string, body: string): void { console.log(`SMTP ${to}: ${body}`); }
-}
-class FakeMailer implements Mailer {
-  sent: string[] = [];
-  send(to: string): void { this.sent.push(to); }
-}
-
-new Signup(new SmtpAdapter()).run("a@example.com"); // SMTP a@example.com: Welcome
-const fake = new FakeMailer();
-new Signup(fake).run("b@example.com");
-console.log(fake.sent); // [ 'b@example.com' ]
-```
+See [DIP](../solid/README.md#5-dependency-inversion-principle-dip) and [DIP vs DI vs IoC](../solid/README.md#6-how-do-dip-dependency-injection-and-ioc-differ) for the principle, and [Dependency Injection](../design-patterns/README.md#26-dependency-injection) for the pattern, forms, and composition root.
 
 ### 13. What is design by contract?
 
@@ -547,7 +507,7 @@ cfg.db.host = "y";               // allowed: freeze is shallow
 console.log(cfg.db.host);        // y
 ```
 
-Java records, Kotlin `data class` with `val`, and Python `@dataclass(frozen=True)` give immutable value types with less boilerplate.
+Java records, Kotlin `data class` with `val`, and Python `@dataclass(frozen=True)` give immutable value types with less boilerplate. Java-specific techniques (final fields, defensive copies, `List.of`, `List.copyOf`) are in [Java: immutable classes and collections](../java/README.md#13-how-do-you-create-immutable-classes-and-collections).
 
 ### 15. What is the difference between value and reference semantics?
 
@@ -594,7 +554,7 @@ Two notions exist:
 - **Identity:** the same object in memory (`===` on objects in JS, `==` on references in Java, `is` in Python).
 - **Value equality:** equal content (`equals` in Java, `__eq__` in Python, `Equals` in C#).
 
-Rules for a correct value equality (Java's `equals` contract): reflexive, symmetric, transitive, consistent, and `x.equals(null)` is false. **If you override `equals`, override `hashCode` too:** equal objects must have equal hash codes, otherwise `HashMap`/`HashSet` lookups fail. Python has the same rule: defining `__eq__` without `__hash__` makes the class unhashable. Use immutable fields for equality, because mutating a key inside a hash set loses it.
+Value equality must be reflexive, symmetric, transitive, and consistent, and nothing equals `null`. **If you define equality, define the hash too:** equal objects must have equal hash codes, otherwise hash-based lookups fail. Python has the same rule: defining `__eq__` without `__hash__` makes the class unhashable. Use immutable fields for equality, because mutating a key inside a hash set loses it. The Java `equals`/`hashCode` contract and a runnable example are in [Java: equals and hashCode](../java/README.md#10-what-is-the-contract-between-equals-and-hashcode).
 
 Pitfalls: inheritance breaks symmetry (`Point` vs `ColorPoint`), and `instanceof` checks vs `getClass()` checks trade off Liskov against symmetry. Records and data classes generate correct implementations.
 

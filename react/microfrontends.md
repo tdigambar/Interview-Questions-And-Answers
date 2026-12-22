@@ -25,6 +25,10 @@ Microfrontends split a large frontend into smaller apps that teams build and dep
 - Benefits: team autonomy, independent deploys, incremental migration of legacy apps, clear ownership.
 - Costs: more infrastructure, harder debugging, duplicated dependencies, inconsistent UX if there is no shared design system.
 - Use them when several teams own different parts of the UI, or when you migrate a large app step by step. For one team, a modular monolith is simpler.
+- Composition: at build time (publish each microapp as a package, which is simple but couples the builds) or at runtime (Module Federation, import maps, or `single-spa`, which lets teams deploy independently).
+- Routing: the host owns top-level routes and each microapp owns its internal routes. A lifecycle manager such as `single-spa` mounts and unmounts microapps.
+- Styling: avoid CSS collisions with CSS Modules, CSS-in-JS or Shadow DOM.
+- Tech mix: microapps can use different frameworks or library versions where needed, at the cost of a larger total bundle.
 
 ### 2. What does Turborepo do in this setup?
 
@@ -199,5 +203,5 @@ Two copies of React break hooks and context ("Invalid hook call") because each c
 
 - Version drift of shared dependencies, and runtime failure when a remote is down. Wrap each remote in an error boundary with a fallback.
 - Larger total bundle size and slower first load if shared dependencies are not deduplicated.
-- Cross-app state: communicate through props, the URL, or custom events instead of sharing a store.
+- Cross-app state: communicate through props, the URL, or custom events (or `window.postMessage` for iframes) instead of sharing a store.
 - Alternatives: a monorepo with one deployable app, iframes, or build-time composition (publish `ui` as an npm package).

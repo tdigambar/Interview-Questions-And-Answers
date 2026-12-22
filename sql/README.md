@@ -2,6 +2,8 @@
 
 Questions on relational databases and SQL, from basics to concurrency, indexing and scaling. Examples use standard SQL. Where MySQL, PostgreSQL or SQL Server differ, the answer says so. The window, CTE and puzzle queries were run on SQLite against the sample data below to check the output comments. Dialect-specific statements (`MERGE`, `ON DUPLICATE KEY`, locking hints, plans) were not run.
 
+Related: [PostgreSQL](../postgresql/README.md) and [MongoDB](../mongodb/README.md) keep the product-specific behavior of transactions, locking and indexing. This guide holds the general concepts. Injection and other security topics are in the [Application Security guide](../security/README.md).
+
 ## Table of Contents
 
 - [Sample Schema](#sample-schema)
@@ -803,7 +805,7 @@ The standard table is only a minimum. Real engines differ:
 | MySQL (InnoDB) | REPEATABLE READ | Plain `SELECT` reads a snapshot. Locking reads and writes (`FOR UPDATE`, `UPDATE`) see the latest data and use next-key (gap) locks to limit phantoms. With autocommit off, `SERIALIZABLE` turns plain reads into shared-lock reads. |
 | SQL Server | READ COMMITTED (lock-based) | `READ_COMMITTED_SNAPSHOT` makes it row-versioned. It is the default on Azure SQL Database. A separate `SNAPSHOT` level exists. |
 
-Choose the lowest level that protects your invariants. Use `SERIALIZABLE` or explicit locks for write-skew cases, and be ready to retry. To avoid lost updates, use an atomic statement (`SET balance = balance - 10`), a locking read, or a version check (see question 32).
+Choose the lowest level that protects your invariants. Use `SERIALIZABLE` or explicit locks for write-skew cases, and be ready to retry. PostgreSQL specifics (per-statement versus per-transaction snapshots, SSI, `40001` retries) are in [PostgreSQL question 14](../postgresql/README.md#14-what-are-the-transaction-isolation-levels-and-what-is-ssi), and MongoDB transactions are in [MongoDB question 23](../mongodb/README.md#23-how-do-multi-document-transactions-work-and-what-are-their-limits). To avoid lost updates, use an atomic statement (`SET balance = balance - 10`), a locking read, or a version check (see question 32).
 
 ### 32. What are pessimistic and optimistic locking?
 
@@ -825,7 +827,7 @@ UPDATE jobs SET status = 'running' WHERE id = :id;   -- :id from the previous re
 COMMIT;
 ```
 
-Optimistic locking takes no lock. It detects conflicts at write time with a version column and retries on failure. It fits low-contention workloads and long user think time.
+Optimistic locking takes no lock. It detects conflicts at write time with a version column and retries on failure. It fits low-contention workloads and long user think time. The same idea in DynamoDB uses a conditional write: see [DynamoDB question 16](../aws/dynamodb.md#16-what-is-optimistic-locking).
 
 ```sql
 UPDATE products
@@ -859,7 +861,7 @@ Prevention:
 - Use a lower isolation level where correct.
 - Catch the deadlock error and retry the whole transaction.
 
-To diagnose, use `SHOW ENGINE INNODB STATUS` (MySQL), the server log (PostgreSQL writes deadlock details there), or the deadlock graph in extended events (SQL Server).
+To diagnose, use `SHOW ENGINE INNODB STATUS` (MySQL), the server log (PostgreSQL writes deadlock details there), or the deadlock graph in extended events (SQL Server). PostgreSQL lock modes and blocking diagnosis are in [PostgreSQL question 15](../postgresql/README.md#15-which-lock-modes-exist-and-how-do-you-diagnose-blocking).
 
 ### 34. What join algorithms does the optimizer choose from?
 
@@ -883,7 +885,7 @@ A secondary index lookup usually needs a second step to fetch the full row, unle
 
 ### 36. How do you prevent SQL injection?
 
-SQL injection happens when user input is concatenated into SQL, so the input changes the query structure.
+SQL injection happens when user input is concatenated into SQL, so the input changes the query structure. The full treatment, including NoSQL and OS command injection, is in [Security question 21](../security/README.md#21-what-is-sql-injection-and-how-do-you-prevent-it).
 
 ```javascript
 // Vulnerable: email = "' OR '1'='1" returns every user
@@ -893,16 +895,15 @@ client.query("SELECT * FROM users WHERE email = '" + email + "'");
 client.query('SELECT * FROM users WHERE email = $1', [email]);
 ```
 
-Defenses, in order of importance:
+SQL-focused defenses, in order of importance:
 
 1. **Parameterized queries** (prepared statements) for every value. Placeholders differ by driver: `$1`, `?`, `@name`.
-2. **Allowlist identifiers and keywords.** Table names, column names and `ASC`/`DESC` cannot be parameters. Map user choices to a fixed set in code.
+2. **Allowlist identifiers and keywords.** Table names, column names and `ASC`/`DESC` cannot be parameters, because a parameter is bound as a value after the statement is parsed. Map user choices to a fixed set in code.
 3. **Least privilege.** The application account should not own the schema or run as admin, so a successful injection does less damage.
 4. **Avoid dynamic SQL inside stored procedures**, or use `sp_executesql` with parameters, `QUOTENAME` (SQL Server), or `format('%I')` / `quote_ident` (PostgreSQL).
-5. **Validate input** by type and length. Treat this as defense in depth, never as the main control.
-6. **Check ORM raw-query APIs.** An ORM is safe only while it parameterizes. String-built raw queries are as vulnerable as hand-written ones.
+5. **Check ORM raw-query APIs.** An ORM is safe only while it parameterizes.
 
-Escaping functions are error-prone and depend on the connection's character set. Do not rely on them.
+Escaping functions are error-prone and depend on the connection's character set. Input validation is defense in depth, never the main control.
 
 ### 37. How do MySQL, PostgreSQL and SQL Server differ in common syntax and behavior?
 

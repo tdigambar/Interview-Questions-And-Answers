@@ -2,7 +2,7 @@
 
 Interview-style JavaScript problems with tested solutions, complexity analysis, and notes on edge cases. Every solution was run on Node.js (the repo targets Node 20, see `.nvmrc`) and the outputs shown in comments match what the code prints. Examples are self-contained: paste one into a Node.js file or a browser console to run it.
 
-For concepts and theory behind these problems, see the [JavaScript README](./README.md).
+For concepts and theory behind these problems, see the [core language guide](./README.md), [asynchronous JavaScript](./async.md) and [browser APIs](./browser-apis.md). Problems that are general algorithms and data structures are kept in the [DSA guide](../dsa/README.md), and the sections below link to them.
 
 **Conventions**
 - Each problem has a difficulty (Easy, Medium, Hard), a problem statement, code, complexity, and notes.
@@ -70,6 +70,7 @@ For concepts and theory behind these problems, see the [JavaScript README](./REA
   - [6.6 Throttle (Leading, Trailing, Cancel)](#66-throttle-leading-trailing-cancel)
   - [6.7 Implement call, apply, and bind](#67-implement-call-apply-and-bind)
   - [6.8 Array map, filter, and reduce Polyfills](#68-array-map-filter-and-reduce-polyfills)
+  - [6.9 Small Polyfills: includes, Object.assign, and startsWith](#69-small-polyfills-includes-objectassign-and-startswith)
 - [7. Async JavaScript](#7-async-javascript)
   - [7.1 Sleep and Timeout Wrapper](#71-sleep-and-timeout-wrapper)
   - [7.2 Promise.all, allSettled, race, and any](#72-promiseall-allsettled-race-and-any)
@@ -288,69 +289,13 @@ console.log(firstUniqueChar('😀😀x'));        // 4
 
 ### 1.8 Valid Parentheses
 
-**Difficulty:** Easy
-
-**Problem:** Given a string of `()[]{}` characters, check that brackets close in the correct order. Any other character makes the string invalid.
-
-```javascript
-const isValidParentheses = (str) => {
-  const openerFor = new Map([[')', '('], [']', '['], ['}', '{']]);
-  const openers = new Set(openerFor.values());
-  const stack = [];
-
-  for (const ch of str) {
-    if (openers.has(ch)) stack.push(ch);
-    else if (openerFor.has(ch)) {
-      if (stack.pop() !== openerFor.get(ch)) return false;
-    } else return false;
-  }
-  return stack.length === 0;
-};
-
-console.log(isValidParentheses('()[]{}')); // true
-console.log(isValidParentheses('{[()]}')); // true
-console.log(isValidParentheses('([)]'));   // false
-console.log(isValidParentheses('(('));     // false
-console.log(isValidParentheses(')'));      // false
-console.log(isValidParentheses(''));       // true
-```
-
-**Complexity:** Time O(n), space O(n).
-
-**Notes:** `stack.pop()` on an empty stack returns `undefined`, which never equals an opener, so a leading closer is rejected without a separate length check.
+**See the DSA guide:** [What is a stack?](../dsa/README.md#12-what-is-a-stack) covers an `isValid` bracket matcher using a stack. This problem is kept there so the solution lives in one place.
 
 ---
 
 ### 1.9 Longest Substring Without Repeating Characters
 
-**Difficulty:** Medium
-
-**Problem:** Return the length of the longest substring with no repeated character (sliding window).
-
-```javascript
-const lengthOfLongestSubstring = (s) => {
-  const lastSeen = new Map();
-  let left = 0;
-  let best = 0;
-  for (let right = 0; right < s.length; right++) {
-    const ch = s[right];
-    if (lastSeen.has(ch)) left = Math.max(left, lastSeen.get(ch) + 1);
-    lastSeen.set(ch, right);
-    best = Math.max(best, right - left + 1);
-  }
-  return best;
-};
-
-console.log(lengthOfLongestSubstring('abcabcbb')); // 3
-console.log(lengthOfLongestSubstring('bbbbb'));    // 1
-console.log(lengthOfLongestSubstring('pwwkew'));   // 3
-console.log(lengthOfLongestSubstring('abba'));     // 2
-console.log(lengthOfLongestSubstring(''));         // 0
-```
-
-**Complexity:** Time O(n), space O(min(n, k)) where k is the alphabet size.
-
-**Notes:** `Math.max(left, ...)` stops the window from moving backwards (the `abba` case). Indexes are UTF-16 units, so emoji count as two.
+**See the DSA guide:** [What is the sliding window technique?](../dsa/README.md#7-what-is-the-sliding-window-technique) covers the variable-window solution for the longest substring without repeating characters. This problem is kept there so the solution lives in one place.
 
 ---
 
@@ -481,31 +426,7 @@ console.log(JSON.stringify(uniqBy([{ id: 1 }, { id: 1 }, { id: 2 }], (o) => o.id
 
 ### 2.3 Two Sum
 
-**Difficulty:** Easy
-
-**Problem:** Return the indices of two different elements that add up to `target`, or `[]` if none exist.
-
-```javascript
-const twoSum = (nums, target) => {
-  const indexByValue = new Map();
-  for (let i = 0; i < nums.length; i++) {
-    const complementIndex = indexByValue.get(target - nums[i]);
-    if (complementIndex !== undefined) return [complementIndex, i];
-    indexByValue.set(nums[i], i);
-  }
-  return [];
-};
-
-console.log(twoSum([2, 7, 11, 15], 9)); // [ 0, 1 ]
-console.log(twoSum([3, 3], 6));         // [ 0, 1 ]
-console.log(twoSum([-1, -2, -3], -5));  // [ 1, 2 ]
-console.log(twoSum([3], 6));            // []
-console.log(twoSum([], 0));             // []
-```
-
-**Complexity:** Time O(n), space O(n).
-
-**Notes:** The lookup happens before the insert, so an element is never paired with itself, and duplicates (`[3, 3]`) still work.
+**See the DSA guide:** [How does a hash table work?](../dsa/README.md#4-how-does-a-hash-table-work) covers Two Sum with a hash map, and the sorted two-pointer variant in [the two-pointer question](../dsa/README.md#6-what-is-the-two-pointer-technique). This problem is kept there so the solution lives in one place.
 
 ---
 
@@ -803,34 +724,7 @@ console.log(segregate01([1, 1]));                // [ 1, 1 ]
 
 ### 2.13 Binary Search
 
-**Difficulty:** Easy
-
-**Problem:** Return the index of `target` in a sorted array, or `-1`.
-
-```javascript
-const binarySearch = (arr, target) => {
-  let left = 0;
-  let right = arr.length - 1;
-  while (left <= right) {
-    const mid = left + Math.floor((right - left) / 2);
-    if (arr[mid] === target) return mid;
-    if (arr[mid] < target) left = mid + 1;
-    else right = mid - 1;
-  }
-  return -1;
-};
-
-const arr = [1, 3, 5, 7, 9, 11, 13];
-console.log(binarySearch(arr, 7));  // 3
-console.log(binarySearch(arr, 4));  // -1
-console.log(binarySearch(arr, 1));  // 0
-console.log(binarySearch(arr, 13)); // 6
-console.log(binarySearch([], 1));   // -1
-```
-
-**Complexity:** Time O(log n), space O(1). A recursive version uses O(log n) stack.
-
-**Notes:** `left + (right - left) / 2` is the overflow-safe form for fixed-width integers; plain `(left + right) / 2` is fine in JavaScript for any array that fits in memory. With duplicates, this returns any matching index, not necessarily the first.
+**See the DSA guide:** [How does binary search work?](../dsa/README.md#26-how-does-binary-search-work) covers iterative and recursive binary search. This problem is kept there so the solution lives in one place.
 
 ---
 
@@ -865,108 +759,19 @@ console.log(maxProfit([]));                 // 0
 
 ### 2.15 Maximum Subarray (Kadane's Algorithm)
 
-**Difficulty:** Medium
-
-**Problem:** Find the largest sum of a contiguous, non-empty subarray.
-
-```javascript
-const maxSubArray = (nums) => {
-  if (nums.length === 0) throw new RangeError('array must not be empty');
-  let current = nums[0];
-  let best = nums[0];
-  for (let i = 1; i < nums.length; i++) {
-    current = Math.max(nums[i], current + nums[i]);
-    best = Math.max(best, current);
-  }
-  return best;
-};
-
-console.log(maxSubArray([-2, 1, -3, 4, -1, 2, 1, -5, 4])); // 6
-console.log(maxSubArray([-3, -1, -2]));                    // -1
-console.log(maxSubArray([5]));                             // 5
-try { maxSubArray([]); } catch (e) { console.log(e.name); } // RangeError
-```
-
-**Complexity:** Time O(n), space O(1).
-
-**Notes:** At each element either extend the running subarray or start a new one. Initializing from `nums[0]` (not `0`) makes all-negative input work.
+**See the DSA guide:** [How do you solve maximum subarray (Kadane) and merge intervals?](../dsa/README.md#9-how-do-you-solve-maximum-subarray-kadane-and-merge-intervals) covers Kadane's algorithm. This problem is kept there so the solution lives in one place.
 
 ---
 
 ### 2.16 Search in a Rotated Sorted Array
 
-**Difficulty:** Medium
-
-**Problem:** A sorted array of distinct values was rotated at an unknown pivot, for example `[4, 5, 6, 7, 0, 1, 2]`. Find the index of `target` in O(log n).
-
-```javascript
-const searchRotated = (nums, target) => {
-  let left = 0;
-  let right = nums.length - 1;
-  while (left <= right) {
-    const mid = left + Math.floor((right - left) / 2);
-    if (nums[mid] === target) return mid;
-
-    if (nums[left] <= nums[mid]) {
-      // left half [left..mid] is sorted
-      if (nums[left] <= target && target < nums[mid]) right = mid - 1;
-      else left = mid + 1;
-    } else {
-      // right half [mid..right] is sorted
-      if (nums[mid] < target && target <= nums[right]) left = mid + 1;
-      else right = mid - 1;
-    }
-  }
-  return -1;
-};
-
-console.log(searchRotated([4, 5, 6, 7, 0, 1, 2], 0)); // 4
-console.log(searchRotated([4, 5, 6, 7, 0, 1, 2], 3)); // -1
-console.log(searchRotated([1], 0));                   // -1
-console.log(searchRotated([1, 3], 3));                // 1
-console.log(searchRotated([5, 1, 3], 3));             // 2
-// A sorted array that was not rotated also works.
-console.log(searchRotated([1, 2, 3, 4], 4));          // 3
-console.log(searchRotated([], 1));                    // -1
-```
-
-**Complexity:** Time O(log n), space O(1).
-
-**Notes:** At every step one half is sorted; test whether the target lies inside that half to decide which half to keep. With duplicate values (`[1, 1, 1, 0, 1]`) the sorted-half test can fail and the worst case degrades to O(n).
+**See the DSA guide:** [What are common binary search variants?](../dsa/README.md#27-what-are-common-binary-search-variants) covers search in a rotated sorted array. This problem is kept there so the solution lives in one place.
 
 ---
 
 ### 2.17 Merge Overlapping Intervals
 
-**Difficulty:** Medium
-
-**Problem:** Merge all overlapping intervals (touching intervals such as `[1,4]` and `[4,5]` also merge). Do not mutate the input.
-
-```javascript
-const mergeIntervals = (intervals) => {
-  const sorted = intervals.map(([start, end]) => [start, end]).sort((a, b) => a[0] - b[0]);
-  const merged = [];
-  for (const interval of sorted) {
-    const last = merged.at(-1);
-    if (last && interval[0] <= last[1]) last[1] = Math.max(last[1], interval[1]);
-    else merged.push(interval);
-  }
-  return merged;
-};
-
-const input = [[1, 3], [2, 6], [8, 10], [15, 18]];
-console.log(JSON.stringify(mergeIntervals(input)));              // [[1,6],[8,10],[15,18]]
-console.log(JSON.stringify(mergeIntervals([[1, 4], [4, 5]])));   // [[1,5]]
-console.log(JSON.stringify(mergeIntervals([[1, 4], [0, 4]])));   // [[0,4]]
-console.log(JSON.stringify(mergeIntervals([[1, 4], [2, 3]])));   // [[1,4]]
-console.log(JSON.stringify(mergeIntervals([[1, 4], [0, 0]])));   // [[0,0],[1,4]]
-console.log(JSON.stringify(mergeIntervals([])));                 // []
-console.log(JSON.stringify(input));                              // [[1,3],[2,6],[8,10],[15,18]]
-```
-
-**Complexity:** Time O(n log n) for the sort, space O(n) (copies plus output).
-
-**Notes:** Copying the pairs first matters: merging mutates `last[1]`, which would otherwise change the caller's inner arrays. `Array.prototype.at(-1)` reads the last element. Two intervals overlap when `a.start <= b.end && b.start <= a.end`.
+**See the DSA guide:** [How do you solve maximum subarray (Kadane) and merge intervals?](../dsa/README.md#9-how-do-you-solve-maximum-subarray-kadane-and-merge-intervals) covers merging overlapping intervals. This problem is kept there so the solution lives in one place.
 
 ---
 
@@ -1084,44 +889,7 @@ try { factorial(-1); } catch (e) { console.log(e.name); }        // RangeError
 
 ### 3.4 Fibonacci Number
 
-**Difficulty:** Easy
-
-**Problem:** Return the nth Fibonacci number (`F(0) = 0`, `F(1) = 1`).
-
-```javascript
-const fibonacci = (n) => {
-  if (!Number.isInteger(n) || n < 0) throw new RangeError('n must be a non-negative integer');
-  let prev = 0;
-  let curr = 1;
-  for (let i = 0; i < n; i++) [prev, curr] = [curr, prev + curr];
-  return prev;
-};
-
-// Naive recursion: shown only to explain why it is slow.
-const fibNaive = (n) => (n < 2 ? n : fibNaive(n - 1) + fibNaive(n - 2));
-
-// Top-down memoization
-const fibMemo = (n, memo = new Map()) => {
-  if (n < 2) return n;
-  if (!memo.has(n)) memo.set(n, fibMemo(n - 1, memo) + fibMemo(n - 2, memo));
-  return memo.get(n);
-};
-
-const fibonacciBig = (n) => {
-  let [prev, curr] = [0n, 1n];
-  for (let i = 0; i < n; i++) [prev, curr] = [curr, prev + curr];
-  return prev;
-};
-
-console.log([0, 1, 2, 5, 7, 10].map(fibonacci)); // [ 0, 1, 1, 5, 13, 55 ]
-console.log(fibNaive(10), fibMemo(50));          // 55 12586269025
-console.log(Number.isSafeInteger(fibonacci(78)), Number.isSafeInteger(fibonacci(79))); // true false
-console.log(fibonacciBig(100));                  // 354224848179261915075n
-```
-
-**Complexity:** Iterative: time O(n), space O(1). Memoized: time O(n), space O(n). Naive recursion: time O(2ⁿ) (precisely O(φⁿ)), space O(n).
-
-**Notes:** `Number` stays exact through `F(78)`. Use BigInt beyond that. Fast doubling computes `F(n)` in O(log n) multiplications.
+**See the DSA guide:** [What is recursion, and how does memoization help?](../dsa/README.md#3-what-is-recursion-and-how-does-memoization-help) covers naive, memoized and iterative Fibonacci. This problem is kept there so the solution lives in one place.
 
 ---
 
@@ -1366,232 +1134,25 @@ console.log(stringify(undefined));                                    // undefin
 
 ### 5.1 Reverse a Linked List
 
-**Difficulty:** Easy
-
-**Problem:** Reverse a singly linked list and return the new head.
-
-```javascript
-class ListNode {
-  constructor(val, next = null) {
-    this.val = val;
-    this.next = next;
-  }
-}
-
-const fromArray = (values) => values.reduceRight((next, val) => new ListNode(val, next), null);
-const toArray = (head) => {
-  const out = [];
-  for (let node = head; node; node = node.next) out.push(node.val);
-  return out;
-};
-
-const reverseList = (head) => {
-  let prev = null;
-  let curr = head;
-  while (curr) {
-    const next = curr.next;
-    curr.next = prev;
-    prev = curr;
-    curr = next;
-  }
-  return prev;
-};
-
-console.log(toArray(reverseList(fromArray([1, 2, 3, 4])))); // [ 4, 3, 2, 1 ]
-console.log(toArray(reverseList(fromArray([1]))));          // [ 1 ]
-console.log(reverseList(null));                             // null
-```
-
-**Complexity:** Time O(n), space O(1). A recursive version uses O(n) stack.
+**See the DSA guide:** [What are the classic linked list problems?](../dsa/README.md#11-what-are-the-classic-linked-list-problems) covers reversing a linked list. This problem is kept there so the solution lives in one place.
 
 ---
 
 ### 5.2 Binary Tree Inorder Traversal
 
-**Difficulty:** Easy
-
-**Problem:** Return the values of a binary tree in left, node, right order.
-
-```javascript
-class TreeNode {
-  constructor(val, left = null, right = null) {
-    this.val = val;
-    this.left = left;
-    this.right = right;
-  }
-}
-
-const inorderRecursive = (root, out = []) => {
-  if (root) {
-    inorderRecursive(root.left, out);
-    out.push(root.val);
-    inorderRecursive(root.right, out);
-  }
-  return out;
-};
-
-const inorderIterative = (root) => {
-  const out = [];
-  const stack = [];
-  let node = root;
-  while (node || stack.length) {
-    while (node) {
-      stack.push(node);
-      node = node.left;
-    }
-    node = stack.pop();
-    out.push(node.val);
-    node = node.right;
-  }
-  return out;
-};
-
-//       4
-//     2   6
-//    1 3 5 7
-const tree = new TreeNode(
-  4,
-  new TreeNode(2, new TreeNode(1), new TreeNode(3)),
-  new TreeNode(6, new TreeNode(5), new TreeNode(7)),
-);
-console.log(inorderRecursive(tree));  // [ 1, 2, 3, 4, 5, 6, 7 ]
-console.log(inorderIterative(tree));  // [ 1, 2, 3, 4, 5, 6, 7 ]
-console.log(inorderIterative(null));  // []
-```
-
-**Complexity:** Time O(n), space O(h) where h is the tree height (O(n) for a skewed tree, O(log n) for a balanced one), excluding the output array.
-
-**Notes:** Do not build the result with `[...left, val, ...right]`; copying at every level makes it O(n²) on skewed trees. Inorder on a binary search tree yields sorted values.
+**See the DSA guide:** [What is a binary tree, and what are its traversals?](../dsa/README.md#15-what-is-a-binary-tree-and-what-are-its-traversals) covers recursive and iterative inorder traversal. This problem is kept there so the solution lives in one place.
 
 ---
 
 ### 5.3 Graph Traversal: DFS and BFS
 
-**Difficulty:** Medium
-
-**Problem:** Traverse a graph (adjacency list) from a start vertex using depth-first and breadth-first search.
-
-```javascript
-const graph = {
-  A: ['B', 'C'],
-  B: ['A', 'D', 'E'],
-  C: ['A', 'F'],
-  D: ['B'],
-  E: ['B', 'F'],
-  F: ['C', 'E'],
-};
-
-const dfsRecursive = (graph, start, visited = new Set(), order = []) => {
-  visited.add(start);
-  order.push(start);
-  for (const next of graph[start] ?? []) {
-    if (!visited.has(next)) dfsRecursive(graph, next, visited, order);
-  }
-  return order;
-};
-
-// Mark vertices as visited when popped, and push neighbors in reverse,
-// so the order matches the recursive version.
-const dfsIterative = (graph, start) => {
-  const visited = new Set();
-  const order = [];
-  const stack = [start];
-  while (stack.length) {
-    const vertex = stack.pop();
-    if (visited.has(vertex)) continue;
-    visited.add(vertex);
-    order.push(vertex);
-    for (const next of [...(graph[vertex] ?? [])].reverse()) {
-      if (!visited.has(next)) stack.push(next);
-    }
-  }
-  return order;
-};
-
-const bfs = (graph, start) => {
-  const visited = new Set([start]);
-  const order = [];
-  const queue = [start];
-  for (let head = 0; head < queue.length; head++) { // index instead of shift(): O(1) dequeue
-    const vertex = queue[head];
-    order.push(vertex);
-    for (const next of graph[vertex] ?? []) {
-      if (!visited.has(next)) {
-        visited.add(next);
-        queue.push(next);
-      }
-    }
-  }
-  return order;
-};
-
-console.log(dfsRecursive(graph, 'A').join(''));  // ABDEFC
-console.log(dfsIterative(graph, 'A').join(''));  // ABDEFC
-console.log(bfs(graph, 'A').join(''));           // ABCDEF
-console.log(dfsRecursive({}, 'X'));              // [ 'X' ]
-```
-
-**Complexity:** Time O(V + E), space O(V) for the visited set and the stack or queue.
-
-**Notes:** Marking a vertex visited when it is pushed (instead of when popped) still visits every vertex but gives a different order than recursive DFS (`ACFEBD` here), which is a common interview trap. BFS finds shortest paths in unweighted graphs.
+**See the DSA guide:** [How do you represent a graph and traverse it with BFS and DFS?](../dsa/README.md#19-how-do-you-represent-a-graph-and-traverse-it-with-bfs-and-dfs) covers graph representation with BFS and DFS. This problem is kept there so the solution lives in one place.
 
 ---
 
 ### 5.4 LRU Cache
 
-**Difficulty:** Medium
-
-**Problem:** Build a fixed-capacity cache with O(1) `get` and `put` that evicts the least recently used entry.
-
-```javascript
-class LRUCache {
-  #capacity;
-  #map = new Map(); // a Map iterates in insertion order: first key = least recently used
-
-  constructor(capacity) {
-    if (!Number.isInteger(capacity) || capacity < 1) {
-      throw new RangeError('capacity must be a positive integer');
-    }
-    this.#capacity = capacity;
-  }
-
-  get(key) {
-    if (!this.#map.has(key)) return undefined;
-    const value = this.#map.get(key);
-    this.#map.delete(key); // re-insert to mark as most recently used
-    this.#map.set(key, value);
-    return value;
-  }
-
-  put(key, value) {
-    this.#map.delete(key);
-    this.#map.set(key, value);
-    if (this.#map.size > this.#capacity) {
-      this.#map.delete(this.#map.keys().next().value); // evict the oldest
-    }
-  }
-
-  get size() {
-    return this.#map.size;
-  }
-}
-
-const cache = new LRUCache(2);
-cache.put('a', 1);
-cache.put('b', 2);
-console.log(cache.get('a'));    // 1
-cache.put('c', 3);              // evicts "b"
-console.log(cache.get('b'));    // undefined
-cache.put('a', 10);             // update keeps size at 2
-console.log(cache.get('a'));    // 10
-console.log(cache.size);        // 2
-cache.put('d', 4);              // evicts "c"
-console.log(cache.get('c'));    // undefined
-```
-
-**Complexity:** Time O(1) per operation, space O(capacity).
-
-**Notes:** Interviewers often ask for the classic design instead: a hash map from key to node plus a doubly linked list. The `Map` trick relies on the spec guarantee that `Map` iterates in insertion order. A stored value of `undefined` is indistinguishable from a miss in this `get`.
+**See the DSA guide:** [How do you design an LRU cache?](../dsa/README.md#35-how-do-you-design-an-lru-cache) covers LRU cache design. This problem is kept there so the solution lives in one place.
 
 ---
 
@@ -2169,6 +1730,70 @@ console.log(['a', 'b'].myMap(function () { return this.prefix; }, { prefix: 'p' 
 
 ---
 
+### 6.9 Small Polyfills: includes, Object.assign, and startsWith
+
+**Difficulty:** Easy
+
+**Problem:** Write feature-detected polyfills for `Array.prototype.includes`, `Object.assign`, and `String.prototype.startsWith`. Each one must only install itself when the native version is missing.
+
+```javascript
+if (!Array.prototype.includes) {
+  Array.prototype.includes = function (searchElement, fromIndex) {
+    fromIndex = fromIndex || 0;
+    if (fromIndex < 0) fromIndex = Math.max(0, this.length + fromIndex);
+
+    for (let i = fromIndex; i < this.length; i++) {
+      if (this[i] === searchElement ||
+          (Number.isNaN(this[i]) && Number.isNaN(searchElement))) {
+        return true;
+      }
+    }
+    return false;
+  };
+}
+
+if (typeof Object.assign !== 'function') {
+  Object.assign = function (target) {
+    if (target == null) throw new TypeError('Cannot convert null to object');
+    const to = Object(target);
+
+    for (let i = 1; i < arguments.length; i++) {
+      const source = arguments[i];
+      if (source != null) {
+        for (const key in source) {
+          if (Object.prototype.hasOwnProperty.call(source, key)) {
+            to[key] = source[key];
+          }
+        }
+      }
+    }
+    return to;
+  };
+}
+
+if (!String.prototype.startsWith) {
+  String.prototype.startsWith = function (searchString, position) {
+    position = position || 0;
+    return this.slice(position, position + searchString.length) === searchString;
+  };
+}
+
+console.log([1, 2, 3].includes(2));                  // true
+console.log([NaN].includes(NaN));                    // true (unlike indexOf)
+console.log(Object.assign({}, { a: 1 }, { b: 2 }));  // { a: 1, b: 2 }
+console.log('Hello World'.startsWith('Hello'));      // true
+```
+
+**Complexity:** `includes` is O(n) time and O(1) space. `Object.assign` is O(total number of copied properties). `startsWith` is O(k) for a search string of length k.
+
+**Notes:**
+- The feature check keeps the native version when it exists. Never overwrite a native method unconditionally.
+- This `Object.assign` copies own enumerable string keys only. The native one also copies own enumerable symbol keys.
+- This `startsWith` skips the native `TypeError` for regular-expression arguments and does not coerce `position` like the spec does. Use `core-js` in production instead of hand-written polyfills.
+- New syntax cannot be polyfilled, only transpiled. See [the polyfills question in the README](README.md#41-what-are-polyfills-and-how-do-you-implement-them).
+
+---
+
 ## 7. Async JavaScript
 
 ### 7.1 Sleep and Timeout Wrapper
@@ -2545,4 +2170,4 @@ Before saying "done", run through these:
 
 ---
 
-*Related reading: the [JavaScript README](./README.md) covers the language concepts behind these problems.*
+*Related reading: the [core language guide](./README.md), [async guide](./async.md) and [browser APIs guide](./browser-apis.md) cover the concepts behind these problems.*

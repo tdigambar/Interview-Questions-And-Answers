@@ -5,9 +5,73 @@ A comprehensive collection of JavaScript interview questions covering basic to a
 ## Table of Contents
 
 - [Basic Level](#basic-level)
+  - [1. What is JavaScript?](#1-what-is-javascript)
+  - [2. What are the different data types in JavaScript?](#2-what-are-the-different-data-types-in-javascript)
+  - [3. What is the difference between `var`, `let`, and `const`?](#3-what-is-the-difference-between-var-let-and-const)
+  - [4. What is hoisting in JavaScript?](#4-what-is-hoisting-in-javascript)
+  - [5. What is the difference between `==` and `===`?](#5-what-is-the-difference-between--and-)
+  - [6. What are functions in JavaScript?](#6-what-are-functions-in-javascript)
+  - [7. What are arrays and how do you manipulate them?](#7-what-are-arrays-and-how-do-you-manipulate-them)
+  - [8. What are objects in JavaScript?](#8-what-are-objects-in-javascript)
+  - [9. What is the `this` keyword in JavaScript?](#9-what-is-the-this-keyword-in-javascript)
+  - [10. What are closures in JavaScript?](#10-what-are-closures-in-javascript)
 - [Intermediate Level](#intermediate-level)
+  - [11. What is Callback Hell?](#11-what-is-callback-hell)
+  - [12. What are promises and async/await in JavaScript?](#12-what-are-promises-and-asyncawait-in-javascript)
+  - [13. Explain immutability and why it matters](#13-explain-immutability-and-why-it-matters)
+  - [14. What are handled and unhandled exceptions in promises?](#14-what-are-handled-and-unhandled-exceptions-in-promises)
+  - [15. What is event bubbling and how do you stop it?](#15-what-is-event-bubbling-and-how-do-you-stop-it)
+  - [16. What is debouncing and throttling?](#16-what-is-debouncing-and-throttling)
+  - [17. What is prototypal inheritance in JavaScript?](#17-what-is-prototypal-inheritance-in-javascript)
+  - [18. What is the difference between synchronous and asynchronous JavaScript?](#18-what-is-the-difference-between-synchronous-and-asynchronous-javascript)
+  - [19. What are higher-order functions?](#19-what-are-higher-order-functions)
+  - [20. What is destructuring in JavaScript?](#20-what-is-destructuring-in-javascript)
+  - [21. What are template literals?](#21-what-are-template-literals)
+  - [22. What are classes in JavaScript?](#22-what-are-classes-in-javascript)
+  - [23. What are modules in JavaScript?](#23-what-are-modules-in-javascript)
+  - [24. What is the event loop in JavaScript?](#24-what-is-the-event-loop-in-javascript)
+  - [25. What are generators in JavaScript?](#25-what-are-generators-in-javascript)
+  - [26. What is the difference between `call`, `apply`, and `bind`?](#26-what-is-the-difference-between-call-apply-and-bind)
 - [Advanced Level](#advanced-level)
+  - [27. What are proxies in JavaScript?](#27-what-are-proxies-in-javascript)
+  - [28. What are symbols in JavaScript?](#28-what-are-symbols-in-javascript)
+  - [29. What are WeakMap and WeakSet?](#29-what-are-weakmap-and-weakset)
+  - [30. What is the difference between shallow and deep copying?](#30-what-is-the-difference-between-shallow-and-deep-copying)
+  - [31. What are decorators in JavaScript, and are they standard?](#31-what-are-decorators-in-javascript-and-are-they-standard)
+  - [32. What are Web Workers in JavaScript?](#32-what-are-web-workers-in-javascript)
+  - [33. What are async iterators and async generators?](#33-what-are-async-iterators-and-async-generators)
+  - [34. What is the difference between `Object.create()` and `new` operator?](#34-what-is-the-difference-between-objectcreate-and-new-operator)
+  - [35. What are tagged template literals?](#35-what-are-tagged-template-literals)
+  - [36. What are JavaScript engines and how do they work?](#36-what-are-javascript-engines-and-how-do-they-work)
+  - [37. What are cookies and how do you work with them in JavaScript?](#37-what-are-cookies-and-how-do-you-work-with-them-in-javascript)
+  - [38. What is Web Storage (localStorage and sessionStorage)?](#38-what-is-web-storage-localstorage-and-sessionstorage)
+  - [39. How do you prevent SQL Injection and XSS attacks in web applications?](#39-how-do-you-prevent-sql-injection-and-xss-attacks-in-web-applications)
+  - [40. What are Polyfills and how do you implement them?](#40-what-are-polyfills-and-how-do-you-implement-them)
+  - [41. Explain how async generators differ from regular ones](#41-explain-how-async-generators-differ-from-regular-ones)
+- [Additional Core Questions](#additional-core-questions)
+  - [42. What is scope, lexical scope and the scope chain?](#42-what-is-scope-lexical-scope-and-the-scope-chain)
+  - [43. What are truthy and falsy values, and how does type coercion work?](#43-what-are-truthy-and-falsy-values-and-how-does-type-coercion-work)
+  - [44. What is the difference between `null` and `undefined`?](#44-what-is-the-difference-between-null-and-undefined)
+  - [45. What is an IIFE and why was it used?](#45-what-is-an-iife-and-why-was-it-used)
+  - [46. What are currying, partial application and memoization?](#46-what-are-currying-partial-application-and-memoization)
+  - [47. What is the difference between `for...in`, `for...of` and `forEach`?](#47-what-is-the-difference-between-forin-forof-and-foreach)
+  - [48. What is strict mode?](#48-what-is-strict-mode)
+  - [49. How do you create custom errors and handle errors properly?](#49-how-do-you-create-custom-errors-and-handle-errors-properly)
+  - [50. What is the `new` keyword doing?](#50-what-is-the-new-keyword-doing)
+  - [51. What are the JSON pitfalls interviewers ask about?](#51-what-are-the-json-pitfalls-interviewers-ask-about)
+  - [52. What is the difference between `Object.freeze`, `Object.seal` and `Object.preventExtensions`?](#52-what-is-the-difference-between-objectfreeze-objectseal-and-objectpreventextensions)
 - [Modern JavaScript Features](#modern-javascript-features)
+  - [53. What do optional chaining and nullish coalescing do?](#53-what-do-optional-chaining-and-nullish-coalescing-do)
+  - [54. When should you use `Map` and `Set` instead of objects and arrays?](#54-when-should-you-use-map-and-set-instead-of-objects-and-arrays)
+  - [55. What do `Object.groupBy()` and `Map.groupBy()` do?](#55-what-do-objectgroupby-and-mapgroupby-do)
+  - [56. What set operations are available on `Set`?](#56-what-set-operations-are-available-on-set)
+  - [57. What do `Promise.try()` and `Promise.withResolvers()` solve?](#57-what-do-promisetry-and-promisewithresolvers-solve)
+  - [58. What are iterator helpers, and when would you use `Array.fromAsync()`?](#58-what-are-iterator-helpers-and-when-would-you-use-arrayfromasync)
+  - [59. Why use `RegExp.escape()`?](#59-why-use-regexpescape)
+  - [60. What is the Temporal API, and how does it differ from `Date`?](#60-what-is-the-temporal-api-and-how-does-it-differ-from-date)
+  - [61. What are `using` and `await using` declarations?](#61-what-are-using-and-await-using-declarations)
+  - [62. What useful features were added in ES2022 to ES2025?](#62-what-useful-features-were-added-in-es2022-to-es2025)
+  - [63. What is the difference between `Map` and a plain object, and `WeakMap` and `Map`?](#63-what-is-the-difference-between-map-and-a-plain-object-and-weakmap-and-map)
 
 ---
 
@@ -30,10 +94,13 @@ JavaScript has two main categories of data types:
 - `symbol` - Unique identifier (ES6)
 - `bigint` - Large integers (ES2020)
 
-**Reference Types**:
+**Reference Types** (all are objects):
 - `object` - Collections of key-value pairs
-- `array` - Ordered lists
-- `function` - Reusable code blocks
+- `array` - Ordered lists (an array is an object)
+- `function` - Callable objects
+- Also `Date`, `Map`, `Set`, `RegExp`, `Error`, `Promise` and others
+
+Primitives are immutable and compared by value. Objects are compared by reference (`{} === {}` is `false`), and variables hold a reference to the object.
 
 ```javascript
 // Primitive types
@@ -49,6 +116,21 @@ let big = 123n;
 let obj = { name: "John" };
 let arr = [1, 2, 3];
 let func = function() { return "Hello"; };
+
+// typeof results
+typeof 42;          // "number"
+typeof "hi";        // "string"
+typeof undefined;   // "undefined"
+typeof null;        // "object"  (a historical bug that cannot be fixed)
+typeof [];          // "object"  (use Array.isArray(arr))
+typeof function(){} // "function"
+typeof Symbol();    // "symbol"
+typeof 10n;         // "bigint"
+
+// Number quirks
+0.1 + 0.2 === 0.3;           // false (binary floating point). Compare with a tolerance or use integers (cents)
+Number.MAX_SAFE_INTEGER;     // 9007199254740991. Use BigInt beyond this
+NaN === NaN;                 // false. Use Number.isNaN(x) or Object.is(x, NaN)
 ```
 
 ### 3. What is the difference between `var`, `let`, and `const`?
@@ -99,7 +181,15 @@ function constExample() {
 
 ### 4. What is hoisting in JavaScript?
 
-Hoisting is JavaScript's behavior of moving variable and function declarations to the top of their containing scope during the compilation phase.
+Hoisting is the behavior where declarations are processed before code runs, so a name can be used earlier in its scope than where it is written. Nothing physically moves. The engine registers declarations while creating the scope, before executing it.
+
+| Declaration | Hoisted? | Value before its line runs |
+|-------------|----------|----------------------------|
+| `var` | Yes, function-scoped | `undefined` |
+| `let` / `const` | Yes, but in the Temporal Dead Zone | Access throws `ReferenceError` |
+| Function declaration | Yes, with its body | Fully callable |
+| Function expression / arrow (`const f = () => {}`) | Only the variable binding | Calling it early throws (`TypeError` for `var`, `ReferenceError` for `let/const`) |
+| `class` | Yes, but in the TDZ | Access throws `ReferenceError` |
 
 ```javascript
 // Variable hoisting
@@ -143,6 +233,19 @@ console.log(true === 1);  // false (different types)
 console.log(null === undefined); // false
 console.log(0 === false); // false
 ```
+
+**Edge cases:**
+
+```javascript
+NaN === NaN;             // false
+Object.is(NaN, NaN);     // true
+Object.is(0, -0);        // false (=== says true)
+[] == false;             // true  (coercion surprises are why === is preferred)
+null == 0;               // false
+null >= 0;               // true
+```
+
+`Object.is()` uses "same-value" equality: it treats `NaN` as equal to itself and distinguishes `+0` from `-0`. The one accepted use of `==` is `value == null`, which matches both `null` and `undefined`.
 
 ### 6. What are functions in JavaScript?
 
@@ -208,6 +311,26 @@ const index = fruits.indexOf("banana");
 const total = numbers.reduce((sum, num) => sum + num, 0);
 ```
 
+**Mutating vs non-mutating methods:**
+
+| Mutate the original array | Return a new array / value |
+|---------------------------|----------------------------|
+| `push`, `pop`, `shift`, `unshift`, `splice`, `sort`, `reverse`, `fill` | `map`, `filter`, `slice`, `concat`, `flat`, `flatMap`, spread `[...arr]` |
+| | ES2023: `toSorted()`, `toReversed()`, `toSpliced()`, `with(index, value)` |
+
+```javascript
+const nums = [3, 1, 2];
+const sorted = nums.toSorted((a, b) => a - b); // [1, 2, 3], nums is unchanged
+nums.at(-1);          // 2 (last element)
+nums.findLast(n => n > 1);  // 2
+
+// Pitfall: the default sort() converts values to strings
+[10, 9, 1].sort();             // [1, 10, 9]
+[10, 9, 1].sort((a, b) => a - b); // [1, 9, 10]
+```
+
+**`forEach` vs `map` vs `filter` vs `reduce`:** `forEach` returns nothing and is used for side effects. `map` returns a new array of the same length. `filter` returns the elements that pass a test. `reduce` folds the array into one value. `forEach` cannot be stopped with `break`, and `await` inside a `forEach` callback does not pause the loop. Use `for...of` for that.
+
 ### 8. What are objects in JavaScript?
 
 Objects are collections of key-value pairs where keys are strings (or symbols) and values can be any data type.
@@ -245,11 +368,28 @@ const updatedPerson = { ...person, age: 31 };
 
 ### 9. What is the `this` keyword in JavaScript?
 
-The `this` keyword refers to the object that is currently executing the function. Its value depends on how the function is called.
+The value of `this` is decided by **how a function is called**, not where it is defined (except for arrow functions, which take `this` from their surrounding scope).
+
+| How the function is called | Value of `this` |
+|----------------------------|-----------------|
+| `new Foo()` | The newly created object |
+| `fn.call(obj)`, `fn.apply(obj)`, `fn.bind(obj)()` | `obj` |
+| `obj.method()` | `obj` |
+| Plain call `fn()` | `undefined` in strict mode and ES modules, `globalThis` in sloppy mode |
+| Arrow function | `this` of the enclosing scope (cannot be changed with `call`/`bind`) |
+| DOM event handler (regular function) | The element (`event.currentTarget`) |
+
+```javascript
+// Losing `this`: extracting a method from its object
+const user = { name: 'Ann', hi() { return this?.name; } };
+const hi = user.hi;
+hi();            // undefined, because the call has no object before the dot
+setTimeout(user.hi, 0); // same problem. Fix with an arrow wrapper or user.hi.bind(user)
+```
 
 ```javascript
 // Global context
-console.log(this); // Window object (in browser)
+console.log(this); // Window object (in a classic browser script); undefined in an ES module
 
 // Object method
 const obj = {
@@ -322,11 +462,27 @@ console.log(counter.increment()); // 2
 console.log(counter.getCount());  // 2
 ```
 
+**Classic interview question: closures in loops**
+
+```javascript
+for (var i = 0; i < 3; i++) {
+    setTimeout(() => console.log(i), 0);
+}
+// Prints 3, 3, 3: `var` is function-scoped, so all callbacks share one `i`
+
+for (let i = 0; i < 3; i++) {
+    setTimeout(() => console.log(i), 0);
+}
+// Prints 0, 1, 2: `let` creates a new binding for every iteration
+```
+
+**Uses:** data privacy (module pattern), function factories, memoization, partial application, event handlers that remember state. **Cost:** a closure keeps the variables it references alive, so a long-lived closure over a large object can cause a memory leak.
+
 ---
 
 ## Intermediate Level
 
-### 10. What is Callback Hell?
+### 11. What is Callback Hell?
 
 **Callback Hell** (also called "Pyramid of Doom") occurs when multiple nested callbacks create deeply indented, hard-to-read code. This happens when asynchronous operations depend on each other.
 
@@ -412,7 +568,7 @@ getUser(userId, handleUser);
 - **Solution**: Use Promises or async/await for cleaner code
 - Modern JavaScript favors async/await for best readability
 
-### 11. What are promises and async/await in JavaScript?
+### 12. What are promises and async/await in JavaScript?
 
 **Promise** is an object representing the eventual completion or failure of an asynchronous operation.
 
@@ -640,13 +796,53 @@ const c = await task3(); // 1s
 const [a, b, c] = await Promise.all([task1(), task2(), task3()]);
 ```
 
+**4. `fetch` does not reject on HTTP errors**
+```javascript
+// fetch only rejects on network failure. A 404 or 500 response is still a "successful" fetch.
+const res = await fetch('/api/data');
+if (!res.ok) throw new Error(`HTTP ${res.status}`);
+const data = await res.json();
+```
+
+**5. `await` in loops and `forEach`**
+```javascript
+// ❌ forEach ignores the returned promises. The loop finishes before the work does
+items.forEach(async (item) => { await save(item); });
+
+// ✅ Sequential
+for (const item of items) await save(item);
+
+// ✅ Parallel
+await Promise.all(items.map((item) => save(item)));
+```
+
+**6. Cancelling and timing out requests with `AbortController`**
+```javascript
+const controller = new AbortController();
+const timer = setTimeout(() => controller.abort(), 5000);
+
+try {
+    const res = await fetch('/api/slow', { signal: controller.signal });
+    console.log(await res.json());
+} catch (err) {
+    if (err.name === 'AbortError') console.log('Request cancelled');
+} finally {
+    clearTimeout(timer);
+}
+
+// Shorthand: fetch(url, { signal: AbortSignal.timeout(5000) })
+```
+
+**7. Order of execution (microtasks)**
+`.then()` callbacks and code after `await` run as microtasks. They run after the current synchronous code and before the next timer (see the event loop question).
+
 **Key Takeaways:**
 - **Promises** - Handle async operations with `.then()/.catch()`
 - **Async/Await** - Syntactic sugar making promises easier to read
 - **Use `Promise.all()`** for parallel operations
 - **Use `try-catch`** with async/await for error handling
 
-### 11b. Explain immutability and why it matters
+### 13. Explain immutability and why it matters
 
 **Immutability** means that data cannot be changed after it's created. Instead of modifying existing data, you create new data structures with the desired changes.
 
@@ -800,13 +996,32 @@ delete original.property;   // Bad
 original.sort();            // Mutates original
 original.reverse();         // Mutates original
 original.splice(0, 1);      // Mutates original
+
+// ✅ DO: Use the non-mutating versions (ES2023)
+const sorted = original.toSorted();
+const reversed = original.toReversed();
+const withoutFirst = original.toSpliced(0, 1);
+const replaced = original.with(1, 99);   // copy with index 1 replaced
 ```
+
+**`const` vs `Object.freeze` vs deep freeze:**
+
+```javascript
+const user = { name: 'John', address: { city: 'NYC' } };
+user.name = 'Jane';          // allowed: const prevents reassignment of the variable, not mutation of the object
+
+Object.freeze(user);
+user.name = 'Bob';           // silently ignored (TypeError in strict mode)
+user.address.city = 'LA';    // still allowed. freeze is shallow
+```
+
+Spread and `Object.assign` copy only one level, so nested objects are still shared. Use `structuredClone()` for a full copy, or update each nested level, or use Immer.
 
 **Deep Immutability with Libraries:**
 
 ```javascript
 // Using Immer (popular library)
-import produce from 'immer';
+import { produce } from 'immer';
 
 const state = { todos: [{ id: 1, text: 'Task' }] };
 
@@ -827,7 +1042,7 @@ const newState = produce(state, draft => {
 - **Avoid**: push, pop, sort, reverse, direct property assignment
 - **Libraries**: Immer, Immutable.js for complex immutable updates
 
-### 11c. What are handled and unhandled exceptions in promises?
+### 14. What are handled and unhandled exceptions in promises?
 
 **Handled Exceptions**: Errors caught using `.catch()` or `try-catch` blocks.
 
@@ -1003,7 +1218,7 @@ async function fetchWithRetry(url, retries = 3) {
 - Log errors with context
 - Return fallback values when appropriate
 
-### 12. What is event bubbling and how do you stop it?
+### 15. What is event bubbling and how do you stop it?
 
 **Event Bubbling** is the process where an event starts from the target element and propagates up through its ancestors in the DOM tree.
 
@@ -1109,9 +1324,20 @@ list.addEventListener('click', (event) => {
 **Key Points:**
 - `event.target` - Element that triggered the event
 - `event.currentTarget` - Element with the event listener
-- Most events bubble (click, keydown, submit) except focus, blur, load
+- Most events bubble (click, keydown, submit). `focus`, `blur`, `load` and `mouseenter` do not. Use `focusin`/`focusout` when you need bubbling focus events
 
-### 13. What is debouncing and throttling?
+**Listener options:**
+
+```javascript
+el.addEventListener('click', handler, { capture: true }); // run during the capturing phase
+el.addEventListener('click', handler, { once: true });    // auto-remove after the first call
+el.addEventListener('scroll', handler, { passive: true }); // promise not to call preventDefault (smoother scrolling)
+el.addEventListener('click', handler, { signal: controller.signal }); // remove with controller.abort()
+```
+
+`stopPropagation()` is best used sparingly, because it also hides the event from analytics or other delegated listeners. Use `event.target.closest('.item')` in delegated handlers so clicks on children of the item still match.
+
+### 16. What is debouncing and throttling?
 
 Both are techniques to control how often a function executes, especially for performance optimization with events like scrolling, resizing, or typing.
 
@@ -1289,7 +1515,7 @@ function debounceLeading(func, delay) {
 - Both improve performance by reducing function calls
 - Choose based on whether you need final result or continuous updates
 
-### 14. What is prototypal inheritance in JavaScript?
+### 17. What is prototypal inheritance in JavaScript?
 
 **Prototypal Inheritance** is JavaScript's way of allowing objects to inherit properties and methods from other objects through the prototype chain.
 
@@ -1312,7 +1538,7 @@ const rabbit = {
 };
 
 // Set animal as prototype of rabbit
-rabbit.__proto__ = animal; // or Object.setPrototypeOf(rabbit, animal)
+Object.setPrototypeOf(rabbit, animal); // `rabbit.__proto__ = animal` also works but is legacy. Prefer Object.create() at creation time
 
 console.log(rabbit.eats);  // true (inherited from animal)
 console.log(rabbit.jumps); // true (own property)
@@ -1458,7 +1684,8 @@ myCar.drive(); // "Toyota Camry is driving" (own method)
 | **Inheritance** | Objects inherit from objects | Classes inherit from classes |
 | **Syntax** | Prototype chain | Class-based |
 | **Flexibility** | Dynamic, runtime changes | Static, compile-time |
-| **Memory** | Methods shared via prototype | Methods copied to instances |
+| **Memory** | Methods shared via prototype | Methods live on the class and are shared by instances |
+| **Class syntax** | `class` is syntax over prototypes (no separate class system) | Classes are a distinct language construct |
 
 ---
 
@@ -1528,7 +1755,7 @@ console.log(circle.getArea());  // 78.54 (own method)
 - **ES6 classes** are syntactic sugar over prototypes
 - **Use `Object.create()`** for clean prototypal inheritance
 
-### 15. What is the difference between synchronous and asynchronous JavaScript?
+### 18. What is the difference between synchronous and asynchronous JavaScript?
 
 **Synchronous**: Code executes line by line, blocking until each operation completes.
 
@@ -1558,7 +1785,7 @@ async function asyncExample() {
 }
 ```
 
-### 13. What are higher-order functions?
+### 19. What are higher-order functions?
 
 Higher-order functions are functions that either take other functions as arguments or return functions as their result.
 
@@ -1591,7 +1818,7 @@ const evens = numbers.filter(x => x % 2 === 0);
 const sum = numbers.reduce((acc, x) => acc + x, 0);
 ```
 
-### 14. What is destructuring in JavaScript?
+### 20. What is destructuring in JavaScript?
 
 Destructuring allows you to extract values from arrays or properties from objects into distinct variables.
 
@@ -1626,7 +1853,7 @@ function greet({ name, age }) {
 }
 ```
 
-### 15. What are template literals?
+### 21. What are template literals?
 
 Template literals are string literals that allow embedded expressions and multi-line strings.
 
@@ -1651,14 +1878,14 @@ const calculation = `${a} + ${b} = ${a + b}`;
 // Tagged template literals
 function highlight(strings, ...values) {
     return strings.reduce((result, string, i) => {
-        return result + string + (values[i] ? `<mark>${values[i]}</mark>` : '');
+        return result + string + (i < values.length ? `<mark>${values[i]}</mark>` : '');
     }, '');
 }
 
 const highlighted = highlight`Hello ${name}, you are ${age} years old`;
 ```
 
-### 16. What are classes in JavaScript?
+### 22. What are classes in JavaScript?
 
 Classes are syntactic sugar over JavaScript's prototype-based inheritance, introduced in ES6.
 
@@ -1715,7 +1942,35 @@ console.log(student.greet());
 console.log(student.study());
 ```
 
-### 17. What are modules in JavaScript?
+**Modern class features (ES2022):**
+
+```javascript
+class Counter {
+    count = 0;                 // public instance field
+    #secret = 42;              // private field: only accessible inside the class body
+    static instances = 0;      // static field
+
+    static { Counter.instances = 0; }  // static initialization block
+
+    #validate(n) { return n >= 0; }    // private method
+
+    increment = () => { this.count++; }; // arrow field keeps `this` bound when passed as a callback
+
+    hasSecret(other) { return #secret in other; } // brand check
+}
+
+new Counter().#secret; // SyntaxError, truly private (unlike a `_secret` naming convention)
+```
+
+**Things to remember:**
+
+- Class declarations are hoisted but sit in the Temporal Dead Zone, so you cannot use a class before its declaration.
+- Class bodies are always in strict mode, and a class constructor cannot be called without `new`.
+- A subclass constructor must call `super()` before using `this`.
+- `typeof Person` is `"function"`. Methods are placed on `Person.prototype` and are not enumerable.
+- Extracting a method (`const f = obj.method`) loses `this`, so bind it or use an arrow-function field.
+
+### 23. What are modules in JavaScript?
 
 Modules allow you to split your code into separate files and import/export functionality.
 
@@ -1747,7 +2002,26 @@ module.exports = { add, subtract };
 const { add, subtract } = require('./math.js');
 ```
 
-### 18. What is the event loop in JavaScript?
+**ES modules vs CommonJS:**
+
+| ES Modules (`import`/`export`) | CommonJS (`require`/`module.exports`) |
+|--------------------------------|---------------------------------------|
+| Standard, works in browsers and Node.js | Node.js only (legacy) |
+| Static structure, so bundlers can tree-shake unused exports | Dynamic, `require` can be called anywhere |
+| Imports are live read-only bindings | Exports are copies of values at `require` time |
+| Loaded asynchronously, supports top-level `await` | Loaded synchronously |
+| Strict mode always, no `__dirname` (use `import.meta.url`) | `__dirname`, `__filename` available |
+| In Node: `.mjs` or `"type": "module"` in `package.json` | `.cjs` or default |
+
+**Dynamic import** loads a module on demand and returns a promise. It is the basis of code splitting:
+
+```javascript
+const { default: Chart } = await import('./chart.js');
+```
+
+Circular dependencies work in both systems, but they can expose partially initialized exports. Modern Node.js can `require()` synchronous ES modules, which eases interoperability.
+
+### 24. What is the event loop in JavaScript?
 
 The event loop is the mechanism that allows JavaScript to handle asynchronous operations while remaining single-threaded.
 
@@ -1772,7 +2046,38 @@ console.log("4");
 // 6. "2" - Task Queue
 ```
 
-### 19. What are generators in JavaScript?
+**The model:**
+
+1. JavaScript runs one piece of code at a time on the **call stack**.
+2. Timers, network, and DOM events are handled by the environment (browser APIs or Node's libuv), which later queue a callback.
+3. **Macrotasks** (the task queue) include `setTimeout`, `setInterval`, DOM events, and I/O callbacks. One macrotask runs per loop turn.
+4. **Microtasks** include promise callbacks (`.then`, code after `await`), `queueMicrotask()` and `MutationObserver`. The whole microtask queue is drained after the current task and before the next macrotask or rendering.
+5. In the browser, rendering (style, layout, paint, and `requestAnimationFrame` callbacks) happens between tasks.
+
+```javascript
+console.log('A');
+setTimeout(() => console.log('B'), 0);                  // macrotask
+Promise.resolve().then(() => console.log('C'));         // microtask
+queueMicrotask(() => console.log('D'));                 // microtask
+(async () => {
+    console.log('E');                                   // runs synchronously up to the first await
+    await null;
+    console.log('F');                                   // microtask
+})();
+console.log('G');
+
+// Output: A, E, G, C, D, F, B
+```
+
+**Gotchas:**
+
+- A long synchronous loop blocks everything (rendering, clicks, timers). Split work into chunks or move it to a Web Worker.
+- `setTimeout(fn, 0)` does not run immediately. It runs after the current task and all microtasks (and browsers clamp nested timers to at least 4 ms).
+- Microtasks that keep queuing new microtasks can starve rendering and timers.
+- In **Node.js**, `process.nextTick()` callbacks run before promise microtasks, and `setImmediate()` runs in the check phase after I/O. Node's loop has phases (timers, pending, poll, check, close).
+- JavaScript is single-threaded, but the runtime is not. I/O and timers happen outside the JS thread.
+
+### 25. What are generators in JavaScript?
 
 Generators are functions that can be paused and resumed, allowing you to control the execution flow.
 
@@ -1807,7 +2112,7 @@ console.log(fib.next().value); // 1
 console.log(fib.next().value); // 2
 ```
 
-### 20. What is the difference between `call`, `apply`, and `bind`?
+### 26. What is the difference between `call`, `apply`, and `bind`?
 
 These methods allow you to control the `this` context of a function. All three are used to explicitly set what `this` refers to when a function is called.
 
@@ -1932,6 +2237,12 @@ console.log(sumArguments(1, 2, 3, 4)); // 10
 const modernMax = Math.max(...[1, 2, 3, 4, 5]); // 5
 ```
 
+**Notes:**
+
+- `bind()` returns a new function and its bound `this` cannot be changed afterwards, even with `call`. Arrow functions ignore `call`, `apply` and `bind` for `this`.
+- In strict mode, `fn.call(null)` gives `this === null`. In sloppy mode it becomes the global object.
+- A common interview task is to implement `bind` or `call` yourself (see the polyfill question and `JAVASCRIPT_PROGRAMS.md`).
+
 **When to Use Each:**
 
 - **Use `call()`**: When you need immediate execution with a few known arguments
@@ -1942,22 +2253,21 @@ const modernMax = Math.max(...[1, 2, 3, 4, 5]); // 5
 
 ## Advanced Level
 
-### 21. What are proxies in JavaScript?
+### 27. What are proxies in JavaScript?
 
-Proxies allow you to intercept and customize operations performed on objects.
+Proxies allow you to intercept and customize operations performed on objects (property get/set, `delete`, `in`, function calls, and so on). They power reactivity in Vue 3 and libraries such as Immer and MobX. Use `Reflect` inside traps so the default behavior (and `this`/receiver handling) is preserved.
 
 ```javascript
 // Basic proxy
 const target = { name: "John", age: 30 };
 const proxy = new Proxy(target, {
-    get(target, property) {
-        console.log(`Getting ${property}`);
-        return target[property];
+    get(target, property, receiver) {
+        console.log(`Getting ${String(property)}`);
+        return Reflect.get(target, property, receiver);
     },
-    set(target, property, value) {
-        console.log(`Setting ${property} to ${value}`);
-        target[property] = value;
-        return true;
+    set(target, property, value, receiver) {
+        console.log(`Setting ${String(property)} to ${value}`);
+        return Reflect.set(target, property, value, receiver); // returns true on success
     }
 });
 
@@ -1979,7 +2289,7 @@ userProxy.age = 25; // OK
 // userProxy.age = -5; // Error: Age must be a positive number
 ```
 
-### 22. What are symbols in JavaScript?
+### 28. What are symbols in JavaScript?
 
 Symbols are primitive data types that represent unique identifiers.
 
@@ -2024,7 +2334,7 @@ for (const value of iterable) {
 }
 ```
 
-### 23. What are WeakMap and WeakSet?
+### 29. What are WeakMap and WeakSet?
 
 WeakMap and WeakSet are collections that hold weak references to their keys/elements.
 
@@ -2056,7 +2366,19 @@ console.log(weakSet.has(obj3)); // true
 // - No enumeration of keys/elements
 ```
 
-### 24. What is the difference between shallow and deep copying?
+**Use cases:** attaching metadata or caches to objects you do not own (the entry disappears when the object is collected, so there is no leak), and private data per instance.
+
+```javascript
+const cache = new WeakMap();
+function expensive(obj) {
+    if (!cache.has(obj)) cache.set(obj, computeSomething(obj));
+    return cache.get(obj);
+}
+```
+
+Related: `WeakRef` holds a weak reference to an object, and `FinalizationRegistry` runs a callback after an object is collected. Both are rarely needed, and the timing of garbage collection is not guaranteed. Since ES2023, non-registered symbols can also be used as WeakMap keys.
+
+### 30. What is the difference between shallow and deep copying?
 
 **Shallow Copy**: Creates a new object but copies references to nested objects.
 **Deep Copy**: Creates a new object and recursively copies all nested objects.
@@ -2077,7 +2399,10 @@ const shallow1 = Object.assign({}, original);
 const shallow2 = { ...original };
 
 // Deep copy methods
-const deep1 = JSON.parse(JSON.stringify(original)); // Limited (no functions, dates, etc.)
+const deepBest = structuredClone(original); // Built-in (modern browsers, Node 17+). Handles Date, Map, Set, RegExp, typed arrays, circular references
+// It throws on functions and DOM nodes, and drops prototypes and class methods (the result is a plain object)
+
+const deep1 = JSON.parse(JSON.stringify(original)); // Limited: loses functions, undefined, Symbol; Date becomes a string; Map/Set become {}; throws on circular references
 
 // Custom deep copy function
 function deepCopy(obj) {
@@ -2100,7 +2425,7 @@ shallow1.address.city = "LA"; // Affects original
 deep2.address.city = "LA";    // Doesn't affect original
 ```
 
-### 25. What are decorators in JavaScript, and are they standard?
+### 31. What are decorators in JavaScript, and are they standard?
 
 Decorators use annotation-like syntax to customize classes and class elements during definition. They are a TC39 proposal, not syntax that can be assumed to work in every JavaScript runtime. TypeScript and JavaScript tooling may support different decorator semantics, so check the specific compiler and proposal version.
 
@@ -2118,7 +2443,7 @@ const loggedAdd = withLogging((a, b) => a + b);
 loggedAdd(2, 3);
 ```
 
-### 26. What are Web Workers in JavaScript?
+### 32. What are Web Workers in JavaScript?
 
 Web Workers allow you to run JavaScript code in background threads without blocking the main thread.
 
@@ -2152,7 +2477,15 @@ const sharedBuffer = new SharedArrayBuffer(1024);
 const sharedArray = new Int32Array(sharedBuffer);
 ```
 
-### 27. What are async iterators and async generators?
+**Notes:**
+
+- Workers do not have access to the DOM, `window` or the main thread's variables. They communicate by message passing (`postMessage`), and data is copied with the structured clone algorithm. Large buffers can be transferred instead of copied: `worker.postMessage(buf, [buf])`.
+- `SharedArrayBuffer` requires a cross-origin isolated page (`Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy` headers) and `Atomics` for safe access.
+- Module workers: `new Worker('worker.js', { type: 'module' })`.
+- Other worker types are Service Workers (network proxy, offline, push) and Shared Workers. Node.js has `worker_threads`.
+- Workers are best for CPU-heavy tasks (parsing, image processing, crypto). They do not speed up I/O, which is already asynchronous.
+
+### 33. What are async iterators and async generators?
 
 Async iterators allow you to iterate over asynchronous data sources.
 
@@ -2191,7 +2524,7 @@ const asyncIterable = {
 })();
 ```
 
-### 28. What is the difference between `Object.create()` and `new` operator?
+### 34. What is the difference between `Object.create()` and `new` operator?
 
 **Object.create()**: Creates a new object with specified prototype.
 **new operator**: Creates an instance of a constructor function.
@@ -2225,7 +2558,7 @@ console.log(Object.getPrototypeOf(child) === parent); // true
 console.log(Object.getPrototypeOf(person) === Person.prototype); // true
 ```
 
-### 29. What are tagged template literals?
+### 35. What are tagged template literals?
 
 Tagged template literals allow you to parse template literals with a function.
 
@@ -2268,50 +2601,43 @@ const userInput = '<script>alert("xss")</script>';
 const safeHtml = html`<div>${userInput}</div>`;
 ```
 
-### 30. What are JavaScript engines and how do they work?
+### 36. What are JavaScript engines and how do they work?
 
 JavaScript engines are programs that execute JavaScript code. Popular engines include V8 (Chrome, Node.js), SpiderMonkey (Firefox), and JavaScriptCore (Safari).
 
+**How V8 runs your code (simplified pipeline):**
+
+1. **Parse** the source into an Abstract Syntax Tree (AST).
+2. **Ignition** (interpreter) turns the AST into bytecode and starts executing right away.
+3. While running, the engine collects type feedback and finds "hot" functions.
+4. **JIT compilers** (V8's Sparkplug, Maglev and TurboFan) compile hot code to optimized machine code, based on assumptions about the types seen so far.
+5. If an assumption breaks (for example, a function that always got numbers suddenly receives a string), the engine **deoptimizes** back to slower code.
+6. A **garbage collector** (generational, mark-and-sweep) reclaims memory for objects that are no longer reachable.
+
+**Code that helps the optimizer:**
+
 ```javascript
-// Engine optimization example
-function optimizedFunction() {
-    // V8 optimizations
-    const arr = [];
-    for (let i = 0; i < 1000000; i++) {
-        arr.push(i * 2);
-    }
-    return arr;
-}
+// Hidden classes (shapes): objects created with the same properties in the same order share a shape
+const a = { x: 1, y: 2 };
+const b = { x: 3, y: 4 };           // same shape as `a`, so property access can be cached (inline caching)
 
-// Hidden classes optimization
-function createObject(useName) {
-    const obj = {};
-    if (useName) {
-        obj.name = 'John';
-    }
-    obj.age = 30; // Different hidden class if name was set
-    return obj;
-}
+const c = { y: 2 };
+c.x = 1;                            // different property order gives a different shape, which is slower for code that handles both
 
-// Inline caching
-function getProperty(obj) {
-    return obj.property; // V8 caches property access
-}
+// Keep functions monomorphic: call them with the same kinds of arguments
+function add(a, b) { return a + b; }
+add(1, 2); add(3, 4);               // optimizes for numbers
+add('a', 'b');                      // new type seen, may cause deoptimization
 
-// Just-in-time compilation
-function hotFunction(x) {
-    return x * x + 2 * x + 1; // Gets compiled to optimized machine code
-}
-
-// Performance tips
-console.time('optimized');
-for (let i = 0; i < 1000000; i++) {
-    hotFunction(i);
-}
-console.timeEnd('optimized');
+// Avoid changing an object's shape after creation (delete obj.prop, adding properties later)
+// Avoid holes and mixed element types in arrays when performance matters
 ```
 
-### 31. What are cookies and how do you work with them in JavaScript?
+**Memory leaks** in JavaScript are usually objects that stay reachable by accident: forgotten timers and event listeners, detached DOM nodes held in variables, growing global caches (use `WeakMap` or an eviction policy), and closures that capture large objects. Find them with the Memory tab in DevTools (heap snapshots).
+
+Do not micro-optimize without measuring with a profiler (DevTools Performance tab, `console.time`, or `performance.now()`).
+
+### 37. What are cookies and how do you work with them in JavaScript?
 
 Cookies are small pieces of data (max ~4KB) stored in the browser that are automatically sent to the server with every HTTP request. They are commonly used for session management, user preferences, and tracking.
 
@@ -2321,27 +2647,30 @@ Cookies are small pieces of data (max ~4KB) stored in the browser that are autom
 - Can be secured with HttpOnly, Secure, and SameSite flags
 
 ```javascript
-// Set a cookie
-document.cookie = "username=john_doe; expires=Fri, 31 Dec 2025 23:59:59 GMT; path=/";
+// Set a cookie that lives for 7 days (max-age is in seconds and avoids hard-coded dates)
+document.cookie = "username=john_doe; max-age=604800; path=/";
 
 // Set with security flags
-document.cookie = "sessionId=abc123; Secure; SameSite=Strict; path=/";
+document.cookie = "theme=dark; Secure; SameSite=Strict; path=/";
+
+// HttpOnly cookies cannot be created or read from JavaScript. Only the server can set them
+// (Set-Cookie: sessionId=abc123; HttpOnly; Secure; SameSite=Strict)
 
 // Get all cookies
 console.log(document.cookie); // "username=john_doe; sessionId=abc123"
 
 // Simple helper functions
 function setCookie(name, value, days) {
-    const date = new Date();
-    date.setTime(date.getTime() + (days * 24 * 60 * 60 * 1000));
-    document.cookie = `${name}=${value}; expires=${date.toUTCString()}; path=/`;
+    const maxAge = days * 24 * 60 * 60;
+    document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)}; max-age=${maxAge}; path=/; SameSite=Lax`;
 }
 
 function getCookie(name) {
-    const cookies = document.cookie.split(';');
-    for (let cookie of cookies) {
-        const [key, val] = cookie.trim().split('=');
-        if (key === name) return val;
+    const cookies = document.cookie.split('; ');
+    for (const cookie of cookies) {
+        const index = cookie.indexOf('=');          // values may contain '='
+        const key = decodeURIComponent(cookie.slice(0, index));
+        if (key === name) return decodeURIComponent(cookie.slice(index + 1));
     }
     return null;
 }
@@ -2358,7 +2687,19 @@ deleteCookie('theme');
 
 **Use Cases**: Authentication tokens, user preferences, shopping cart, session management
 
-### 32. What is Web Storage (localStorage and sessionStorage)?
+**Cookie attributes to know:**
+
+| Attribute | Purpose |
+|-----------|---------|
+| `HttpOnly` | Not readable from JavaScript, which limits what an XSS attack can steal |
+| `Secure` | Sent only over HTTPS |
+| `SameSite=Strict/Lax/None` | Controls cross-site sending (CSRF protection). Browsers treat missing `SameSite` as `Lax`. `None` requires `Secure` |
+| `Domain` / `Path` | Which hosts and paths receive the cookie |
+| `Max-Age` / `Expires` | Lifetime. Without them it is a session cookie |
+
+Store session identifiers in `HttpOnly; Secure; SameSite` cookies set by the server. The newer Cookie Store API (`cookieStore.get()`) offers an async alternative to `document.cookie` in supporting browsers.
+
+### 38. What is Web Storage (localStorage and sessionStorage)?
 
 Web Storage API provides two mechanisms for storing data in the browser: `localStorage` (persistent) and `sessionStorage` (session-only). Both offer ~5-10MB storage and don't send data with HTTP requests.
 
@@ -2416,10 +2757,12 @@ try {
 **Key Points**:
 - Both use synchronous API (key-value storage)
 - Data is stored as strings only
-- XSS attacks can access storage (never store sensitive data in plain text)
-- Check availability: `typeof(Storage) !== "undefined"`
+- XSS attacks can read storage, so do not keep access tokens or secrets in it. Prefer `HttpOnly` cookies for authentication
+- Data is scoped per origin. `localStorage` is shared by all tabs of that origin, `sessionStorage` is per tab
+- The synchronous API blocks the main thread, and storage is not available in Web Workers or Service Workers. For larger or structured data use **IndexedDB** (async, hundreds of MB, supports indexes and transactions) or the **Cache API**
+- Storage can throw (private mode, quota, disabled by the user), so wrap access in `try/catch` instead of only checking `typeof Storage`
 
-### 33. How do you prevent SQL Injection and XSS attacks in web applications?
+### 39. How do you prevent SQL Injection and XSS attacks in web applications?
 
 Security is crucial in web development. Two of the most common attacks are SQL Injection (backend) and Cross-Site Scripting/XSS (frontend). Here's how to prevent them:
 
@@ -2532,18 +2875,14 @@ function Welcome({ username }) {
 }
 // But be careful with dangerouslySetInnerHTML!
 
-// ✅ Method 6: Validate and sanitize input on backend
-const validator = require('validator');
-
-function sanitizeInput(input) {
-    // Remove HTML tags
-    let clean = input.replace(/<[^>]*>/g, '');
-    // Trim whitespace
-    clean = clean.trim();
-    // Escape special characters
-    clean = validator.escape(clean);
-    return clean;
-}
+// ✅ Method 6: Validate input on the backend (allow-list), and encode on output
+// Regex stripping of "<tags>" is NOT a reliable defense. Attackers bypass it with malformed markup.
+// Validate the shape (type, length, format) with a schema library such as Zod, then
+// encode for the context where the data is used (HTML body, attribute, URL, JavaScript, CSS).
+// Do not escape on input and then store the escaped value, or you will double-escape later.
+const { z } = require('zod');
+const commentSchema = z.object({ comment: z.string().trim().min(1).max(1000) });
+const { comment } = commentSchema.parse(req.body);
 
 // ✅ Method 7: Use HTTP-only cookies for sensitive data
 res.cookie('sessionId', token, {
@@ -2568,7 +2907,7 @@ function validateEmail(email) {
 const rateLimit = require('express-rate-limit');
 const limiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 100 // limit each IP to 100 requests per windowMs
+    limit: 100 // limit each IP to 100 requests per window (named `max` in older versions)
 });
 app.use('/api/', limiter);
 
@@ -2615,6 +2954,13 @@ const dbPassword = process.env.DB_PASSWORD;
 - ✅ Avoid `eval()`, `Function()`, `setTimeout(string)` with user input
 - ✅ Validate input on client side (but always validate on server too)
 
+**Also know:**
+- **CSRF** (Cross-Site Request Forgery): defend with `SameSite` cookies, CSRF tokens for cookie-authenticated state-changing requests, and checking the `Origin` header.
+- **Trusted Types** and a strict CSP (nonces, no `unsafe-inline`) reduce DOM-based XSS.
+- **Dependency and supply-chain risk**: lock versions, run `npm audit`, review new packages, and avoid loading scripts from third-party CDNs you do not control (use Subresource Integrity when you must).
+- Hash passwords with a slow algorithm (bcrypt, scrypt or Argon2), and never log secrets or tokens.
+- ORMs and query builders are safe only when you use their parameter APIs. Raw string-built queries (including `sequelize.query` and `$queryRawUnsafe`) are still injectable. Parameters cannot be used for table or column names, so allow-list those.
+
 **Backend**:
 - ✅ Use parameterized queries or ORMs
 - ✅ Validate and sanitize all user input
@@ -2627,7 +2973,7 @@ const dbPassword = process.env.DB_PASSWORD;
 - ✅ Implement proper authentication and authorization
 - ✅ Log security events for monitoring
 
-### 34. What are Polyfills and how do you implement them?
+### 40. What are Polyfills and how do you implement them?
 
 **Answer:**
 A polyfill is a piece of code (usually JavaScript) that provides functionality that is not natively supported by a browser or environment. It "fills in" the gap to make a feature available in older browsers that don't support it.
@@ -2696,7 +3042,7 @@ Object.assign({}, { a: 1 }, { b: 2 }); // { a: 1, b: 2 }
 if (!String.prototype.startsWith) {
   String.prototype.startsWith = function(searchString, position) {
     position = position || 0;
-    return this.substr(position, searchString.length) === searchString;
+    return this.slice(position, position + searchString.length) === searchString;
   };
 }
 
@@ -2717,11 +3063,10 @@ if (!Array.prototype.includes) {
 
 ```javascript
 // core-js
-import 'core-js/features/array/includes';
-
-// polyfill.io (CDN)
-<script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+import 'core-js/actual/array/includes';
 ```
+
+> **Security warning:** do not load polyfills from the `polyfill.io` CDN. In 2024 the domain was acquired by a new owner and began serving malicious code to the sites that embedded it. Bundle polyfills yourself (core-js) or use a CDN you control.
 
 **Best Practices:**
 
@@ -2731,13 +3076,17 @@ import 'core-js/features/array/includes';
 4. **Bundle Size**: Import only specific features, not entire library
 5. **Use Transpilers**: Babel with @babel/preset-env handles polyfills automatically
 
+**Polyfill vs transpile:** new *APIs* (methods, objects such as `Promise`, `Array.prototype.includes`, `structuredClone`) can be polyfilled. New *syntax* (`async/await`, optional chaining, classes, private fields) cannot be polyfilled and must be transpiled by Babel, SWC or esbuild to the target browser level.
+
 **Common Polyfills:**
-- **ES5**: Array methods, Object methods, Function.bind()
-- **ES6**: Promise, Array.from(), Array.includes(), String methods, Object.assign()
-- **ES2017+**: async/await, Object.entries(), Promise.finally()
+- **Built-in methods**: `Array.prototype.includes`, `Object.entries`, `Array.prototype.at`, `Object.hasOwn`
+- **Built-in objects**: `Promise`, `Map`, `Set`, `Symbol`, `URL`
+- **Newer APIs**: `structuredClone`, `Promise.withResolvers`, `Array.prototype.toSorted`
+
+**Interview exercise:** implement `Function.prototype.bind`, `Promise.all`, `Array.prototype.map` or `reduce`, `debounce` and `flat` from scratch.
 
 **Modern Approach:**
-Use Babel with `@babel/preset-env` which automatically includes needed polyfills based on your target browsers.
+Use a `browserslist` target with Babel (`@babel/preset-env` with `useBuiltIns: 'usage'` and core-js) or your bundler's equivalent. It includes only the polyfills and syntax transforms your target browsers need.
 
 **When to Use Polyfills:**
 - ✅ Supporting older browsers
@@ -2751,7 +3100,7 @@ Use Babel with `@babel/preset-env` which automatically includes needed polyfills
 
 ---
 
-### 35. Explain how async generators differ from regular ones
+### 41. Explain how async generators differ from regular ones
 
 **Regular Functions vs Async Generators:**
 
@@ -2795,9 +3144,194 @@ async function* asyncGen() {
 
 ---
 
+## Additional Core Questions
+
+### 42. What is scope, lexical scope and the scope chain?
+
+**Scope** decides where a variable can be accessed. JavaScript has global scope, function scope, block scope (`let`, `const`, `class`) and module scope. **Lexical scope** means scope is fixed by where code is written, not where it is called. When a variable is not found in the current scope, the engine looks in the enclosing scope, and continues outward. That lookup path is the **scope chain**.
+
+```javascript
+const level = 'global';
+
+function outer() {
+    const level = 'outer';
+    function inner() {
+        return level;       // finds 'outer' first
+    }
+    return inner;
+}
+
+function caller() {
+    const level = 'caller';
+    return outer()();       // 'outer', not 'caller': lookup follows where `inner` was written
+}
+```
+
+### 43. What are truthy and falsy values, and how does type coercion work?
+
+The **falsy** values are `false`, `0`, `-0`, `0n`, `""`, `null`, `undefined` and `NaN`. Everything else is truthy, including `"0"`, `"false"`, `[]` and `{}`.
+
+```javascript
+if ([]) console.log('empty array is truthy');
+
+1 + '2';        // "12"  (+ with a string concatenates)
+'3' - 1;        // 2     (- converts to numbers)
+[] + {};        // "[object Object]"
+true + 1;       // 2
++'';            // 0
++'abc';         // NaN
+```
+
+`==` uses the abstract equality rules above. Prefer `===` and convert explicitly (`Number(x)`, `String(x)`, `Boolean(x)`). `||` returns the first truthy operand, `&&` the first falsy one, and `??` the first operand that is not `null` or `undefined`.
+
+### 44. What is the difference between `null` and `undefined`?
+
+`undefined` means a value was not assigned (uninitialized variable, missing property, missing argument, function with no `return`). `null` is an explicit "no value" that a programmer assigns.
+
+```javascript
+let a;               // undefined
+const o = {};
+o.missing;           // undefined
+typeof null;         // "object" (legacy bug)
+null == undefined;   // true
+null === undefined;  // false
+JSON.stringify({ a: undefined, b: null }); // '{"b":null}'
+```
+
+Default parameters and destructuring defaults apply only to `undefined`, not `null`.
+
+### 45. What is an IIFE and why was it used?
+
+An Immediately Invoked Function Expression runs as soon as it is defined and creates its own scope. It was used before ES modules and `let`/`const` to avoid polluting the global scope and to create private variables.
+
+```javascript
+(function () {
+    const private = 'hidden';
+    console.log('runs once');
+})();
+
+(async () => {
+    const data = await fetchData(); // used to await in scripts without top-level await
+})();
+```
+
+### 46. What are currying, partial application and memoization?
+
+```javascript
+// Currying: a function of n arguments becomes n functions of one argument
+const add = (a) => (b) => (c) => a + b + c;
+add(1)(2)(3); // 6
+
+// Generic curry
+function curry(fn) {
+    return function curried(...args) {
+        return args.length >= fn.length
+            ? fn.apply(this, args)
+            : (...more) => curried.apply(this, [...args, ...more]);
+    };
+}
+const sum3 = curry((a, b, c) => a + b + c);
+sum3(1)(2, 3); // 6
+
+// Partial application: fix some arguments now, supply the rest later
+const double = (n) => (x) => x * n;  // or multiply.bind(null, 2)
+
+// Memoization: cache results of pure functions by argument
+function memoize(fn) {
+    const cache = new Map();
+    return (...args) => {
+        const key = JSON.stringify(args);
+        if (!cache.has(key)) cache.set(key, fn(...args));
+        return cache.get(key);
+    };
+}
+const fib = memoize((n) => (n < 2 ? n : fib(n - 1) + fib(n - 2)));
+fib(50); // fast, because each value is computed once
+```
+
+Memoize only pure functions, and bound the cache size (or use a `WeakMap` keyed by object) so it cannot grow without limit.
+
+### 47. What is the difference between `for...in`, `for...of` and `forEach`?
+
+| Construct | Iterates over | Notes |
+|-----------|---------------|-------|
+| `for...in` | Enumerable property **keys** (including inherited ones) | Meant for objects. Avoid for arrays (order and inherited keys) |
+| `for...of` | Values of any **iterable** (arrays, strings, Map, Set, generators) | Supports `break`, `continue`, `return` and `await` |
+| `forEach` | Array elements | Cannot break, and `await` does not pause it |
+| `Object.keys/values/entries` | Own enumerable keys, values or pairs | Combine with `for...of` for objects |
+
+```javascript
+for (const key in { a: 1, b: 2 }) console.log(key);     // a, b
+for (const ch of 'hi') console.log(ch);                  // h, i
+for (const [k, v] of Object.entries({ a: 1 })) {}        // k = 'a', v = 1
+```
+
+### 48. What is strict mode?
+
+`'use strict'` (automatic in ES modules and class bodies) turns silent errors into thrown errors. Assigning to an undeclared variable throws `ReferenceError` instead of creating a global, writing to a read-only property throws, duplicate parameter names are a `SyntaxError`, `this` is `undefined` in plain function calls instead of the global object, and `with` is disallowed.
+
+### 49. How do you create custom errors and handle errors properly?
+
+```javascript
+class ValidationError extends Error {
+    constructor(message, options) {
+        super(message, options);       // options.cause (ES2022) chains the original error
+        this.name = 'ValidationError';
+    }
+}
+
+try {
+    try {
+        JSON.parse('{bad json}');
+    } catch (err) {
+        throw new ValidationError('Invalid payload', { cause: err });
+    }
+} catch (err) {
+    if (err instanceof ValidationError) console.log(err.message, err.cause);
+    else throw err;                     // do not swallow errors you cannot handle
+} finally {
+    // always runs, even after return or throw
+}
+```
+
+`try/catch` does not catch errors in callbacks that run later (`setTimeout`, un-awaited promises). Catch them inside the callback, or `await` the promise inside the `try`. Throw `Error` objects (not strings) so you get a stack trace. Use `catch {}` without a binding when you do not need the error.
+
+### 50. What is the `new` keyword doing?
+
+`new Foo(args)` performs four steps: it creates an empty object whose prototype is `Foo.prototype`, calls `Foo` with `this` set to that object, uses the object returned by the constructor if it returns an object (otherwise the new object), and returns it.
+
+```javascript
+function myNew(Constructor, ...args) {
+    const obj = Object.create(Constructor.prototype);
+    const result = Constructor.apply(obj, args);
+    return result instanceof Object ? result : obj;
+}
+```
+
+Arrow functions and methods defined with shorthand syntax cannot be used with `new`.
+
+### 51. What are the JSON pitfalls interviewers ask about?
+
+- `JSON.stringify` drops `undefined`, functions and symbols from objects, turns them into `null` inside arrays, converts `NaN` and `Infinity` to `null`, turns `Date` into an ISO string, and throws on `BigInt` and circular references.
+- `JSON.parse` returns strings for dates. Use a reviver function if you need `Date` objects.
+- `JSON.stringify(obj, null, 2)` pretty-prints. A `toJSON()` method customizes serialization.
+- Parse untrusted JSON inside `try/catch`.
+
+### 52. What is the difference between `Object.freeze`, `Object.seal` and `Object.preventExtensions`?
+
+| Method | Add properties | Delete properties | Change values |
+|--------|---------------|-------------------|---------------|
+| `Object.preventExtensions(o)` | No | Yes | Yes |
+| `Object.seal(o)` | No | No | Yes |
+| `Object.freeze(o)` | No | No | No |
+
+All three are shallow, and violations fail silently in sloppy mode and throw `TypeError` in strict mode. `const` only stops reassigning the variable.
+
+---
+
 ## Modern JavaScript Features
 
-### 36. What do optional chaining and nullish coalescing do?
+### 53. What do optional chaining and nullish coalescing do?
 
 Optional chaining (`?.`) safely accesses a property or calls a method when the value to its left might be `null` or `undefined`; the chain then evaluates to `undefined`. Nullish coalescing (`??`) supplies a fallback only for `null` or `undefined`, unlike `||`, which also replaces valid falsy values such as `0`, `false`, and an empty string.
 
@@ -2806,11 +3340,11 @@ const city = user?.address?.city ?? "Unknown";
 const quantity = inputQuantity ?? 1; // Keeps 0 if it was provided
 ```
 
-### 37. When should you use `Map` and `Set` instead of objects and arrays?
+### 54. When should you use `Map` and `Set` instead of objects and arrays?
 
 Use a `Map` for key-value data when keys may be any value or when you need map-specific iteration and size behavior. Use a `Set` when values must be unique and membership checks are frequent. Objects are often best for records with known string or symbol keys; arrays are best for ordered sequences where duplicates are meaningful.
 
-### 38. What do `Object.groupBy()` and `Map.groupBy()` do?
+### 55. What do `Object.groupBy()` and `Map.groupBy()` do?
 
 They group iterable values by a callback result. `Object.groupBy()` creates a null-prototype object with string or symbol keys; `Map.groupBy()` keeps arbitrary keys such as objects. Both return arrays containing the original element references, not copies.
 
@@ -2819,19 +3353,19 @@ const byStatus = Object.groupBy(orders, order => order.status);
 const byOwner = Map.groupBy(tasks, task => task.owner);
 ```
 
-### 39. What set operations are available on `Set`?
+### 56. What set operations are available on `Set`?
 
 Modern `Set` includes `union()`, `intersection()`, `difference()`, `symmetricDifference()`, `isSubsetOf()`, `isSupersetOf()`, and `isDisjointFrom()`. These return a new set or a boolean and accept set-like inputs. Check target-runtime support when supporting older environments.
 
-### 40. What do `Promise.try()` and `Promise.withResolvers()` solve?
+### 57. What do `Promise.try()` and `Promise.withResolvers()` solve?
 
 `Promise.try(fn)` invokes a callback synchronously and converts either its returned value or a synchronous throw into a promise result, making mixed sync/async callbacks easier to handle uniformly. `Promise.withResolvers()` returns `{ promise, resolve, reject }`, useful when an event or callback outside the executor must settle a promise. Neither replaces good async control flow, and both should be checked against the project's runtime targets.
 
-### 41. What are iterator helpers, and when would you use `Array.fromAsync()`?
+### 58. What are iterator helpers, and when would you use `Array.fromAsync()`?
 
 Iterator helpers such as `map()`, `filter()`, `take()`, and `toArray()` process iterator values lazily, which can avoid intermediate arrays and can work with large or unbounded sequences. `Array.fromAsync()` collects an async iterable, iterable, or array-like value into a promise of an array. It consumes values sequentially; `Promise.all()` is usually the better choice when independent promises should run concurrently.
 
-### 42. Why use `RegExp.escape()`?
+### 59. Why use `RegExp.escape()`?
 
 `RegExp.escape(text)` safely escapes text intended to be inserted as a literal part of a dynamically constructed regular expression. Hand-written replacements often miss edge cases, so use the built-in where supported or a vetted polyfill for older targets.
 
@@ -2839,13 +3373,42 @@ Iterator helpers such as `map()`, `filter()`, `take()`, and `toArray()` process 
 const pattern = new RegExp(`^${RegExp.escape(userInput)}$`);
 ```
 
-### 43. What is the Temporal API, and how does it differ from `Date`?
+### 60. What is the Temporal API, and how does it differ from `Date`?
 
 Temporal provides separate types for instants, zoned date-times, calendar dates, plain times, and durations. Compared with `Date`, it makes time zones explicit, avoids mutable date objects, and supports nanosecond precision. Runtime support is still uneven, so check compatibility or use an approved polyfill before relying on it in production.
 
-### 44. What are `using` and `await using` declarations?
+### 61. What are `using` and `await using` declarations?
 
 They provide scope-based resource cleanup. `using` disposes a value with `Symbol.dispose` when its block exits; `await using` supports asynchronous disposal with `Symbol.asyncDispose`. Cleanup runs when leaving the scope, including on exceptions. These are relatively new and not supported by every target runtime, so verify availability or compiler support.
+
+### 62. What useful features were added in ES2022 to ES2025?
+
+| Feature | What it does |
+|---------|--------------|
+| `Array.prototype.at()` | Index from the end: `arr.at(-1)` |
+| `Object.hasOwn(obj, key)` | Safer replacement for `obj.hasOwnProperty(key)` |
+| `structuredClone()` | Built-in deep copy |
+| `Array.prototype.findLast()`, `findLastIndex()` | Search from the end |
+| `toSorted()`, `toReversed()`, `toSpliced()`, `with()` | Non-mutating array methods (ES2023) |
+| Error `cause` | `new Error('msg', { cause: err })` |
+| Top-level `await` | Use `await` at the top of an ES module |
+| Private class fields and methods (`#x`) | True encapsulation |
+| `Promise.withResolvers()` | Create a promise with externally accessible `resolve`/`reject` |
+| `Object.groupBy()`, `Map.groupBy()` | Group items by key |
+| `String.prototype.replaceAll()`, `isWellFormed()` | String helpers |
+| Logical assignment `??=`, `\|\|=`, `&&=` | `user.name ??= 'Anonymous'` |
+| Numeric separators | `1_000_000` |
+
+### 63. What is the difference between `Map` and a plain object, and `WeakMap` and `Map`?
+
+| | Object | Map | WeakMap |
+|---|--------|-----|---------|
+| Key types | String or Symbol | Any value | Objects (and non-registered symbols) only |
+| Order | Insertion order for string keys (integer-like keys come first, sorted) | Insertion order | Not iterable |
+| Size | Manual (`Object.keys(o).length`) | `map.size` | None |
+| Prototype keys | Inherits (`toString`), so `Object.create(null)` is safer | None | None |
+| Garbage collection | Normal | Keys are strongly held | Keys held weakly |
+| Performance for frequent add and delete | Not designed for it | Optimized | Optimized |
 
 ## Conclusion
 

@@ -1,11 +1,15 @@
 // todoApplication.test.js
-const request = require('supertest');
-const { MongoClient, ObjectId } = require('mongodb');
-const app = require('./todoApplication');
-
-// Test database configuration
+// These are integration tests: they need a running MongoDB.
+// Point the app at a separate test database BEFORE loading it, so the app and
+// the tests use the same database and real data is never touched.
 const TEST_MONGODB_URI = process.env.TEST_MONGODB_URI || 'mongodb://localhost:27017';
 const TEST_DB_NAME = 'todoapp_test';
+process.env.MONGODB_URI = TEST_MONGODB_URI;
+process.env.DB_NAME = TEST_DB_NAME;
+
+const request = require('supertest');
+const { MongoClient, ObjectId } = require('mongodb');
+const { app, connectDB, closeDB } = require('./todoApplication');
 
 let connection;
 let db;
@@ -13,6 +17,7 @@ let todosCollection;
 
 // Setup: Connect to test database before all tests
 beforeAll(async () => {
+  await connectDB();
   connection = await MongoClient.connect(TEST_MONGODB_URI);
   db = connection.db(TEST_DB_NAME);
   todosCollection = db.collection('todos');
@@ -27,6 +32,7 @@ beforeEach(async () => {
 afterAll(async () => {
   await todosCollection.deleteMany({});
   await connection.close();
+  await closeDB();
 });
 
 // Helper function to create a sample todo
@@ -533,6 +539,66 @@ describe('Todo Application API Tests', () => {
     
   });
   
+  // ==================== HARDENING TESTS ====================
+  describe('Input hardening', () => {
+
+    test('should return 400 for malformed JSON body', async () => {
+      const response = await request(app)
+        .post('/api/todos')
+        .set('Content-Type', 'application/json')
+        .send('{ "title": ')
+        .expect(400);
+
+      expect(response.body.message).toBe('Invalid JSON body');
+    });
+
+    test('should reject query-operator injection in filters', async () => {
+      await createSampleTodo();
+
+      const response = await request(app)
+        .get('/api/todos?priority[$ne]=high')
+        .expect(400);
+
+      expect(response.body.success).toBe(false);
+    });
+
+    test('should ignore unknown sortBy fields and clamp the page size', async () => {
+      await createSampleTodo();
+
+      const response = await request(app)
+        .get('/api/todos?sortBy=__proto__&limit=100000')
+        .expect(200);
+
+      expect(response.body.count).toBe(1);
+      expect(response.body.totalPages).toBe(1);
+    });
+
+    test('should reject non-boolean completed and non-array tags', async () => {
+      const response = await request(app)
+        .post('/api/todos')
+        .send({ title: 'Valid Title', completed: 'yes', tags: 'one' })
+        .expect(400);
+
+      expect(response.body.errors).toContain('Completed must be a boolean');
+      expect(response.body.errors).toHaveLength(2);
+    });
+
+    test('partial PUT should keep fields that were not sent', async () => {
+      const todo = await createSampleTodo({ priority: 'low', tags: ['keep'] });
+
+      const response = await request(app)
+        .put(`/api/todos/${todo._id}`)
+        .send({ completed: true })
+        .expect(200);
+
+      expect(response.body.data.completed).toBe(true);
+      expect(response.body.data.priority).toBe('low');
+      expect(response.body.data.tags).toEqual(['keep']);
+      expect(response.body.data.title).toBe('Test Todo');
+    });
+
+  });
+
   // ==================== EDGE CASES ====================
   describe('Edge Cases', () => {
     

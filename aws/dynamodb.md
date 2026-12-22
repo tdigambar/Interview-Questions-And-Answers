@@ -1,882 +1,516 @@
 # AWS DynamoDB Interview Questions and Answers
 
+A deep dive into Amazon DynamoDB: data model, capacity, indexes, consistency, data modeling and operations. For general AWS topics, see [README.md](./README.md).
+
+## Table of Contents
+
+- [Basic Level](#basic-level)
+  - [1. What is DynamoDB?](#1-what-is-dynamodb)
+  - [2. What are the data types in DynamoDB?](#2-what-are-the-data-types-in-dynamodb)
+  - [3. What is a primary key, and how do partition key and sort key differ?](#3-what-is-a-primary-key-and-how-do-partition-key-and-sort-key-differ)
+  - [4. What are the DynamoDB capacity modes?](#4-what-are-the-dynamodb-capacity-modes)
+  - [5. What are RCUs and WCUs, and how are they calculated?](#5-what-are-rcus-and-wcus-and-how-are-they-calculated)
+  - [6. What is the difference between Query and Scan?](#6-what-is-the-difference-between-query-and-scan)
+  - [7. What is the difference between eventually consistent and strongly consistent reads?](#7-what-is-the-difference-between-eventually-consistent-and-strongly-consistent-reads)
+  - [8. What are the main DynamoDB size limits?](#8-what-are-the-main-dynamodb-size-limits)
+  - [9. What is a Local Secondary Index (LSI)?](#9-what-is-a-local-secondary-index-lsi)
+  - [10. What is a Global Secondary Index (GSI)?](#10-what-is-a-global-secondary-index-gsi)
+  - [11. What is the difference between an LSI and a GSI?](#11-what-is-the-difference-between-an-lsi-and-a-gsi)
+- [Intermediate Level](#intermediate-level)
+  - [12. What are DynamoDB Streams?](#12-what-are-dynamodb-streams)
+  - [13. What are DynamoDB transactions?](#13-what-are-dynamodb-transactions)
+  - [14. What is Time to Live (TTL)?](#14-what-is-time-to-live-ttl)
+  - [15. What are conditional writes?](#15-what-are-conditional-writes)
+  - [16. What is optimistic locking?](#16-what-is-optimistic-locking)
+  - [17. What are atomic counters, and what are their limits?](#17-what-are-atomic-counters-and-what-are-their-limits)
+  - [18. How do BatchGetItem and BatchWriteItem work?](#18-how-do-batchgetitem-and-batchwriteitem-work)
+  - [19. How does pagination work?](#19-how-does-pagination-work)
+  - [20. What is the difference between a key condition and a filter expression?](#20-what-is-the-difference-between-a-key-condition-and-a-filter-expression)
+  - [21. How do update expressions and expression attribute names work?](#21-how-do-update-expressions-and-expression-attribute-names-work)
+  - [22. What is PartiQL for DynamoDB?](#22-what-is-partiql-for-dynamodb)
+  - [23. What backup and restore options exist?](#23-what-backup-and-restore-options-exist)
+  - [24. What is DynamoDB Accelerator (DAX)?](#24-what-is-dynamodb-accelerator-dax)
+  - [25. How does DynamoDB Auto Scaling work?](#25-how-does-dynamodb-auto-scaling-work)
+  - [26. How do you reduce DynamoDB cost?](#26-how-do-you-reduce-dynamodb-cost)
+- [Advanced Level](#advanced-level)
+  - [27. How do you design good partition keys and avoid hot partitions?](#27-how-do-you-design-good-partition-keys-and-avoid-hot-partitions)
+  - [28. What are adaptive capacity and throttling causes?](#28-what-are-adaptive-capacity-and-throttling-causes)
+  - [29. What is single-table design, and when should you avoid it?](#29-what-is-single-table-design-and-when-should-you-avoid-it)
+  - [30. How do you model one-to-many and many-to-many relationships?](#30-how-do-you-model-one-to-many-and-many-to-many-relationships)
+  - [31. What are global tables?](#31-what-are-global-tables)
+  - [32. How do you store items larger than 400 KB?](#32-how-do-you-store-items-larger-than-400-kb)
+  - [33. How do you secure DynamoDB?](#33-how-do-you-secure-dynamodb)
+  - [34. How do you monitor DynamoDB?](#34-how-do-you-monitor-dynamodb)
+  - [35. How do you load or move large amounts of data?](#35-how-do-you-load-or-move-large-amounts-of-data)
+  - [36. When should you not use DynamoDB?](#36-when-should-you-not-use-dynamodb)
+
 ## Basic Level
 
 ### 1. What is DynamoDB?
 
-Amazon DynamoDB is a fully managed NoSQL database service provided by AWS that offers fast and predictable performance with seamless scalability. It's designed to handle high-traffic applications and provides single-digit millisecond latency at any scale.
+Amazon DynamoDB is a fully managed, serverless NoSQL key-value and document database. It is designed for single-digit millisecond latency at any scale, with no servers to manage, automatic partitioning and multi-AZ replication in a Region.
 
-**Key characteristics:**
-- Fully managed service
-- NoSQL key-value and document database
-- Automatic scaling
-- Built-in security and backup
-- Global tables for multi-region replication
+Key features: on-demand and provisioned capacity, secondary indexes, transactions, Streams, TTL, point-in-time recovery, global tables, encryption at rest by default.
 
-### 2. What are the main data types in DynamoDB?
+It suits workloads with known access patterns and high scale: sessions, carts, user profiles, IoT, gaming, ledgers. It is a poor fit for ad hoc queries, heavy joins and analytics (export to S3 and use Athena instead).
 
-**Scalar Types:**
-- **String**: Text data
-- **Number**: Numeric values (integers, floats)
-- **Binary**: Binary data
-- **Boolean**: true or false
-- **Null**: Represents unknown or undefined state
+### 2. What are the data types in DynamoDB?
 
-**Document Types:**
-- **List**: Ordered collection of values
-- **Map**: Unordered collection of key-value pairs
+- **Scalar**: String, Number, Binary, Boolean, Null
+- **Document**: List (ordered), Map (key-value)
+- **Set**: String Set, Number Set, Binary Set (unique values, no empty sets)
 
-**Set Types:**
-- **String Set**: Set of strings
-- **Number Set**: Set of numbers
-- **Binary Set**: Set of binary values
+Only the key attributes need to be declared. Key attributes must be String, Number or Binary. Other attributes are schemaless.
 
-### 3. What is a Primary Key in DynamoDB?
+### 3. What is a primary key, and how do partition key and sort key differ?
 
-A primary key uniquely identifies each item in a table. DynamoDB supports two types:
+The primary key uniquely identifies an item. There are two forms:
 
-**1. Partition Key (Simple Primary Key):**
-- Single attribute
-- Must be unique for each item
-- DynamoDB uses it to partition data
-- Example: `userId` in a Users table
+- **Simple**: partition key only. The key value must be unique.
+- **Composite**: partition key plus sort key. The combination must be unique.
 
-**2. Composite Primary Key (Partition Key + Sort Key):**
-- Two attributes: Partition Key and Sort Key
-- Combination must be unique
-- Items with same partition key are stored together
-- Example: `userId` (partition) + `timestamp` (sort) in a Sessions table
+| Feature | Partition key | Sort key |
+|---------|---------------|----------|
+| Purpose | Hashed to choose the physical partition | Orders items within the same partition key |
+| Required | Always | Only for composite keys |
+| In `Query` | Equality condition required | Optional. Supports `=`, `<`, `>`, `BETWEEN`, `begins_with` |
 
-### 4. What is the difference between a Partition Key and a Sort Key?
+All items with the same partition key form an *item collection*, stored together and sorted by sort key.
 
-| Feature | Partition Key | Sort Key |
-|---------|--------------|----------|
-| **Purpose** | Determines data distribution | Orders items with same partition key |
-| **Requirement** | Mandatory | Optional |
-| **Uniqueness** | Must be unique (simple key) | Combination with partition key must be unique |
-| **Queries** | Required in all queries | Optional, enables range queries |
-| **Storage** | Distributes data across partitions | Groups related data together |
+### 4. What are the DynamoDB capacity modes?
 
-### 5. What are DynamoDB capacity modes?
+| Feature | On-demand | Provisioned |
+|---------|-----------|-------------|
+| Billing | Per request (read and write request units) | Per provisioned RCU/WCU per hour |
+| Planning | None | You set capacity, optionally with Auto Scaling |
+| Best for | Unpredictable or spiky traffic, new workloads | Steady, predictable traffic |
+| Throttling | Possible if traffic exceeds table or partition limits, or grows very fast | When consumption exceeds provisioned capacity |
+| Discounts | None | Reserved capacity |
 
-**1. On-Demand Mode:**
-- Pay per request
-- No capacity planning needed
-- Automatically scales
-- Best for unpredictable workloads
-- More expensive per request
+You can switch a table between modes (with a limit on how often). Compare costs with real traffic before choosing.
 
-**2. Provisioned Mode:**
-- Specify read/write capacity units
-- Predictable pricing
-- Can use Auto Scaling
-- Best for predictable workloads
-- More cost-effective at scale
+### 5. What are RCUs and WCUs, and how are they calculated?
 
-### 6. What are RCU and WCU?
+- **1 RCU** = one strongly consistent read per second of up to 4 KB, or two eventually consistent reads, or half a transactional read.
+- **1 WCU** = one write per second of up to 1 KB. A transactional write costs 2 WCUs.
 
-**Read Capacity Unit (RCU):**
-- One strongly consistent read per second
-- Two eventually consistent reads per second
-- For items up to 4 KB in size
+Sizes are rounded up **per item**. On-demand mode uses the same sizes with read and write request units.
 
-**Write Capacity Unit (WCU):**
-- One write per second
-- For items up to 1 KB in size
-
-**Example calculations:**
 ```
-Reading 10 items of 8 KB with strong consistency:
-RCU = (10 items × 8 KB) / 4 KB = 20 RCU
-
-Writing 5 items of 2 KB:
-WCU = (5 items × 2 KB) / 1 KB = 10 WCU
+10 strongly consistent reads of 8 KB items: 10 x ceil(8/4) = 20 RCU
+10 eventually consistent reads of 8 KB items: 20 / 2 = 10 RCU
+5 writes of 2 KB items per second: 5 x ceil(2/1) = 10 WCU
+5 writes of 1.5 KB items per second: 5 x ceil(1.5/1) = 10 WCU
 ```
 
-### 7. What is the difference between Scan and Query operations?
+A `Query` sums the size of all items read (before filtering) and rounds up once for the whole result, not per item.
+
+### 6. What is the difference between Query and Scan?
 
 | Feature | Query | Scan |
 |---------|-------|------|
-| **Efficiency** | Efficient, uses indexes | Inefficient, examines all items |
-| **Partition Key** | Required | Not required |
-| **Cost** | Lower cost | Higher cost |
-| **Speed** | Fast | Slow on large tables |
-| **Use Case** | Retrieve specific items | Full table examination |
-| **Filtering** | Filter expression available | Filter expression available |
+| Access | Reads one partition key value, with optional sort key condition | Reads every item in the table or index |
+| Cost | Proportional to data read in that item collection | Proportional to the whole table |
+| Speed | Fast at any table size | Slow on large tables |
+| Use | Normal access path | Rare: backfills, exports, small tables |
 
-### 8. What are Local Secondary Indexes (LSI)?
+Both return at most 1 MB per call, and both can use a secondary index. A `Scan` can be parallelized with `Segment` and `TotalSegments`, but it still consumes capacity for everything it reads. Avoid `Scan` on hot paths.
 
-LSI is an index that has the same partition key as the base table but a different sort key.
+### 7. What is the difference between eventually consistent and strongly consistent reads?
 
-**Characteristics:**
-- Must be created at table creation time
-- Cannot be added/removed later
-- Uses table's provisioned throughput
-- Supports strongly consistent reads
-- Maximum 5 LSIs per table
-- Share storage quota with base table
+- **Eventually consistent** (default): may return stale data for a short time after a write. Half the read cost.
+- **Strongly consistent**: returns the result of all prior successful writes. Request it with `ConsistentRead=True`. Costs 2x the eventually consistent read, and has higher latency.
 
-**Example:**
+Strongly consistent reads are not supported on GSIs or on streams. In global tables, they apply only to the Region where you read, unless the table uses multi-Region strong consistency (see question 31).
+
+### 8. What are the main DynamoDB size limits?
+
+- **Item size**: 400 KB, including attribute names and values.
+- **Partition key value**: up to 2,048 bytes. **Sort key value**: up to 1,024 bytes.
+- **Number**: up to 38 digits of precision.
+- **Nesting**: up to 32 levels in documents.
+- **Read/write response**: `Query` and `Scan` return up to 1 MB per call.
+- **Batch**: `BatchGetItem` 100 items (16 MB), `BatchWriteItem` 25 requests (16 MB).
+- **Transactions**: 100 items and 4 MB per transaction.
+- **Indexes**: 5 LSIs and 20 GSIs per table by default (GSI limit is adjustable).
+
+Some quotas, such as per-table throughput and tables per Region, are adjustable. Check the DynamoDB quotas page for current values.
+
+### 9. What is a Local Secondary Index (LSI)?
+
+An LSI has the **same partition key** as the base table and a **different sort key**.
+
+- Must be defined at table creation. It cannot be added or removed later.
+- Shares the table's read and write capacity.
+- Supports strongly consistent reads.
+- Imposes a 10 GB limit on each item collection (partition key value) for the table and its LSIs.
+- Up to 5 per table.
+
 ```
-Base Table: userId (PK) + timestamp (SK)
-LSI: userId (PK) + userName (SK)
+Base table: PK = userId, SK = createdAt
+LSI:        PK = userId, SK = status
 ```
 
-### 9. What are Global Secondary Indexes (GSI)?
+### 10. What is a Global Secondary Index (GSI)?
 
-GSI is an index with a partition key and optional sort key that can be different from the base table.
+A GSI has a **different partition key** (and optional sort key) from the base table. It lets you query by another access pattern.
 
-**Characteristics:**
-- Can be created/deleted anytime
-- Has its own provisioned throughput
-- Eventually consistent reads only
-- Maximum 20 GSIs per table
-- Own storage and capacity
+- Can be created or deleted at any time (the index is backfilled).
+- Has its own provisioned or on-demand capacity.
+- Eventually consistent reads only.
+- Key values do not need to be unique.
+- Writes to the base table are replicated asynchronously to the GSI.
+- Items missing the index key attributes are not in the index (a **sparse index**).
+- If a GSI lacks write capacity, writes to the base table are throttled. Size GSI capacity for the write rate of the base table.
 
-**Example:**
 ```
-Base Table: userId (PK) + timestamp (SK)
-GSI: email (PK) + timestamp (SK)
+Base table: PK = userId, SK = createdAt
+GSI:        PK = email
 ```
 
-### 10. What is the difference between LSI and GSI?
+Project only the attributes you need (`KEYS_ONLY`, `INCLUDE` or `ALL`) to reduce storage and write cost.
+
+### 11. What is the difference between an LSI and a GSI?
 
 | Feature | LSI | GSI |
 |---------|-----|-----|
-| **Creation** | Only at table creation | Anytime |
-| **Partition Key** | Same as base table | Can be different |
-| **Sort Key** | Must be different | Can be different |
-| **Consistency** | Strong or eventual | Eventually consistent only |
-| **Throughput** | Shared with table | Separate throughput |
-| **Limit** | 5 per table | 20 per table |
-
-### 11. What is a DynamoDB Stream?
-
-DynamoDB Streams captures time-ordered sequence of item-level modifications in a table and stores this information for up to 24 hours.
-
-**Use cases:**
-- Replication across regions
-- Trigger Lambda functions
-- Real-time analytics
-- Audit trails
-- Materialized views
-
-**Stream view types:**
-- `KEYS_ONLY`: Only the key attributes
-- `NEW_IMAGE`: Entire item after modification
-- `OLD_IMAGE`: Entire item before modification
-- `NEW_AND_OLD_IMAGES`: Both new and old images
-
-### 12. What are the DynamoDB item size limits?
-
-- **Maximum item size**: 400 KB (including attribute names and values)
-- **Attribute name**: Maximum 64 KB
-- **String/Binary**: Maximum 400 KB
-- **Number**: 38 digits precision
-- **No limit** on number of attributes per item
-
-### 13. What is Eventual Consistency vs Strong Consistency?
-
-**Eventual Consistency:**
-- Default read consistency
-- Reads may not reflect recent writes
-- Better performance and availability
-- Lower cost (uses fewer RCUs)
-- Data consistency within seconds
-
-**Strong Consistency:**
-- Returns most up-to-date data
-- Higher latency
-- Uses more RCUs (2x)
-- Not available for GSIs
-- Specify `ConsistentRead=true` in API call
+| Creation | Table creation only | Any time |
+| Partition key | Same as base table | Any attribute |
+| Sort key | Different, required | Optional |
+| Consistency | Strong or eventual | Eventual only |
+| Capacity | Shared with table | Separate |
+| Item collection limit | 10 GB | None |
+| Default limit | 5 | 20 |
 
 ## Intermediate Level
 
-### 14. What are DynamoDB Transactions?
+### 12. What are DynamoDB Streams?
 
-DynamoDB transactions provide ACID (Atomicity, Consistency, Isolation, Durability) properties across one or more tables within a single AWS account and region.
+DynamoDB Streams records a time-ordered log of item changes per table. Records are kept for **24 hours**. Ordering is guaranteed per item (per key).
 
-**Features:**
-- All-or-nothing operations
-- Up to 100 items or 4 MB
-- Support Put, Update, Delete, ConditionCheck
-- Two APIs: `TransactWriteItems` and `TransactReadItems`
+Stream view types: `KEYS_ONLY`, `NEW_IMAGE`, `OLD_IMAGE`, `NEW_AND_OLD_IMAGES`.
 
-**Cost:**
-- Consumes 2x capacity units
-- Write transaction: 2 WCUs per KB
-- Read transaction: 2 RCUs per 4 KB
+Typical uses: Lambda triggers, materialized views, search index updates, cross-system replication, audit logs.
 
-**Example use case:**
-```
-Transfer funds:
-1. Deduct from Account A
-2. Add to Account B
-Both succeed or both fail
-```
+For longer retention, multiple consumers or Kinesis-based processing, DynamoDB can stream changes to **Kinesis Data Streams** instead. Streams delivers records at least once, so consumers should be idempotent.
 
-### 15. What is Time To Live (TTL)?
+### 13. What are DynamoDB transactions?
 
-TTL automatically deletes expired items from your table at no extra cost.
+`TransactWriteItems` and `TransactGetItems` provide ACID operations across multiple items, including across tables, in one Region and account.
 
-**Features:**
-- Define expiration timestamp attribute
-- Items deleted within 48 hours of expiration
-- No impact on read/write capacity
-- Deleted items appear in DynamoDB Streams
-- Free feature
+- Up to 100 items and 4 MB per transaction.
+- `TransactWriteItems` supports `Put`, `Update`, `Delete` and `ConditionCheck`. All succeed or none do.
+- Cost: 2 WCUs per KB written, 2 RCUs per 4 KB read.
+- Pass a `ClientRequestToken` for idempotent retries.
+- Two operations on the same item in one transaction are not allowed.
+- Conflicting concurrent operations fail with `TransactionCanceledException`.
 
-**Use cases:**
-- Session management
-- Event logs
-- Temporary data
-- Regulatory compliance
-
-**Example:**
-```json
-{
-  "userId": "123",
-  "sessionToken": "abc",
-  "expirationTime": 1699999999
-}
-```
-
-### 16. What are Conditional Writes?
-
-Conditional writes allow you to specify conditions that must be met for a write operation to succeed.
-
-**Condition expressions:**
-- `attribute_exists`: Check if attribute exists
-- `attribute_not_exists`: Check if attribute doesn't exist
-- `attribute_type`: Check attribute type
-- `begins_with`: String prefix match
-- `contains`: Check if value contains element
-- `size`: Check attribute size
-
-**Example:**
 ```python
-# Only update if price is less than 100
-table.update_item(
-    Key={'productId': '123'},
-    UpdateExpression='SET price = :newprice',
-    ConditionExpression='price < :threshold',
-    ExpressionAttributeValues={
-        ':newprice': 150,
-        ':threshold': 100
-    }
+import boto3
+
+client = boto3.client("dynamodb")
+client.transact_write_items(
+    TransactItems=[
+        {
+            "Update": {
+                "TableName": "Accounts",
+                "Key": {"id": {"S": "A"}},
+                "UpdateExpression": "SET balance = balance - :amt",
+                "ConditionExpression": "balance >= :amt",
+                "ExpressionAttributeValues": {":amt": {"N": "100"}},
+            }
+        },
+        {
+            "Update": {
+                "TableName": "Accounts",
+                "Key": {"id": {"S": "B"}},
+                "UpdateExpression": "SET balance = balance + :amt",
+                "ExpressionAttributeValues": {":amt": {"N": "100"}},
+            }
+        },
+    ]
 )
 ```
 
-### 17. What is Optimistic Locking?
+### 14. What is Time to Live (TTL)?
 
-Optimistic locking ensures that an item hasn't changed since you read it before updating.
+TTL deletes items automatically after a timestamp you store in a designated **Number** attribute (Unix epoch in **seconds**).
 
-**Implementation:**
-- Add version number attribute
-- Increment version on each update
-- Use conditional expression to check version
+- Deletions use background capacity and consume no write throughput on the table.
+- Deletion is not immediate. AWS documentation says expired items are typically deleted within a few days, so expired items can still appear in reads. Filter on the timestamp in queries if that matters.
+- Deletes appear in DynamoDB Streams, marked as performed by the DynamoDB service. Use this to archive expired data.
+- TTL must be re-enabled on restored tables.
 
-**Example:**
 ```python
-# Read item with version
-item = table.get_item(Key={'id': '123'})
-version = item['version']
-
-# Update only if version matches
-table.update_item(
-    Key={'id': '123'},
-    UpdateExpression='SET data = :val, version = :newver',
-    ConditionExpression='version = :currver',
-    ExpressionAttributeValues={
-        ':val': 'new_data',
-        ':newver': version + 1,
-        ':currver': version
-    }
-)
+table.put_item(Item={
+    "sessionId": "abc",
+    "userId": "123",
+    "expiresAt": int(time.time()) + 3600,  # epoch seconds
+})
 ```
 
-### 18. What is BatchGetItem and BatchWriteItem?
+### 15. What are conditional writes?
 
-**BatchGetItem:**
-- Retrieve multiple items from one or more tables
-- Up to 100 items or 16 MB
-- Reduces number of API calls
-- Individual item failures don't fail entire batch
+A `ConditionExpression` makes a write succeed only if the condition is true. Otherwise DynamoDB raises `ConditionalCheckFailedException`, and the write is not applied. Failed conditional writes still consume write capacity.
 
-**BatchWriteItem:**
-- Put or delete multiple items
-- Up to 25 put/delete requests
-- Up to 16 MB total
-- Cannot update items
-- No conditional writes
+Functions: `attribute_exists`, `attribute_not_exists`, `attribute_type`, `begins_with`, `contains`, `size`.
 
-**Benefits:**
-- Reduced latency
-- Better throughput
-- Cost-effective
-
-### 19. What are DynamoDB Global Tables?
-
-Global Tables provide fully managed, multi-region, multi-active database replication.
-
-**Features:**
-- Multi-region replication
-- Active-active configuration
-- Read and write to any region
-- Automatic conflict resolution (last writer wins)
-- Sub-second replication latency
-- Built-in disaster recovery
-
-**Requirements:**
-- DynamoDB Streams enabled
-- Same table name in all regions
-- Same primary key structure
-
-**Use cases:**
-- Global applications
-- Disaster recovery
-- Low-latency access worldwide
-- Business continuity
-
-### 20. What is PartiQL for DynamoDB?
-
-PartiQL is a SQL-compatible query language for DynamoDB.
-
-**Features:**
-- SQL-like syntax
-- SELECT, INSERT, UPDATE, DELETE operations
-- Works with DynamoDB items
-- Supports batch operations
-- Available in AWS SDK and console
-
-**Example:**
-```sql
--- Query items
-SELECT * FROM Music WHERE Artist = 'The Beatles'
-
--- Insert item
-INSERT INTO Music VALUE {
-    'Artist': 'Led Zeppelin',
-    'SongTitle': 'Stairway to Heaven'
-}
-
--- Update item
-UPDATE Music SET Price = 10.50 
-WHERE Artist = 'Pink Floyd' AND SongTitle = 'Comfortably Numb'
-```
-
-### 21. What are DynamoDB Point-in-Time Recovery (PITR)?
-
-PITR provides continuous backups of your DynamoDB table data.
-
-**Features:**
-- Automatic incremental backups
-- Restore to any point in last 35 days
-- No performance impact
-- Per-table enablement
-- Restore to new table
-
-**Use cases:**
-- Accidental deletes
-- Application errors
-- Data corruption
-- Compliance requirements
-
-**Cost:**
-- Based on table size
-- Separate from on-demand backups
-
-### 22. What is DynamoDB Accelerator (DAX)?
-
-DAX is a fully managed, in-memory cache for DynamoDB.
-
-**Features:**
-- Microsecond latency
-- Up to 10x performance improvement
-- No application changes needed
-- Cache invalidation handled automatically
-- Write-through cache
-- Compatible with DynamoDB API
-
-**Use cases:**
-- Read-heavy workloads
-- Gaming leaderboards
-- Real-time bidding
-- Social media feeds
-
-**Architecture:**
-- Cluster-based (primary + replica nodes)
-- Multi-AZ deployment
-- Encryption at rest and in transit
-
-### 23. What are DynamoDB Best Practices for designing partition keys?
-
-**Best Practices:**
-
-1. **High Cardinality**: Choose attributes with many distinct values
-   - Good: `userId`, `orderId`
-   - Bad: `status` (only few values)
-
-2. **Even Distribution**: Ensure uniform access patterns
-   - Good: Random/UUID
-   - Bad: Sequential numbers, timestamps
-
-3. **Avoid Hot Partitions**: Distribute writes evenly
-   - Add random suffix to keys
-   - Use sharding strategies
-
-4. **Composite Keys**: Use write sharding
-   ```
-   Instead of: userId
-   Use: userId#randomSuffix (0-9)
-   ```
-
-5. **Access Patterns**: Design around query patterns
-   - Know your access patterns upfront
-   - Denormalize data when needed
-
-### 24. What is DynamoDB Auto Scaling?
-
-Auto Scaling automatically adjusts provisioned throughput capacity in response to traffic patterns.
-
-**Features:**
-- Target utilization (e.g., 70%)
-- Min/max capacity limits
-- Separate for read/write
-- CloudWatch metrics driven
-- 4 scale-up per day limit
-- Unlimited scale-down
-
-**Configuration:**
-```
-Target Utilization: 70%
-Minimum Capacity: 5 RCU/WCU
-Maximum Capacity: 1000 RCU/WCU
-```
-
-**Limitations:**
-- Takes 1-2 minutes to scale
-- Not instant for spikes
-- Consider on-demand for unpredictable loads
-
-### 25. What are DynamoDB Reserved Capacity?
-
-Reserved Capacity allows you to reserve read/write capacity for a one-time upfront fee.
-
-**Benefits:**
-- Up to 53% cost savings
-- One or three-year terms
-- Applies to provisioned capacity
-- Region-specific
-- Automatically applied
-
-**When to use:**
-- Predictable workloads
-- Long-term applications
-- Cost optimization
-
-### 26. Explain DynamoDB's pagination
-
-DynamoDB returns results in pages due to 1 MB limit per response.
-
-**Pagination mechanism:**
 ```python
-response = table.scan()
-items = response['Items']
+from botocore.exceptions import ClientError
 
-# Check if more data exists
-while 'LastEvaluatedKey' in response:
-    response = table.scan(
-        ExclusiveStartKey=response['LastEvaluatedKey']
+try:
+    table.put_item(
+        Item={"pk": "USER#123", "email": "a@example.com"},
+        ConditionExpression="attribute_not_exists(pk)",  # insert only, never overwrite
     )
-    items.extend(response['Items'])
+except ClientError as e:
+    if e.response["Error"]["Code"] != "ConditionalCheckFailedException":
+        raise
 ```
 
-**Key concepts:**
-- `LastEvaluatedKey`: Marker for next page
-- `ExclusiveStartKey`: Continue from this key
-- `Limit`: Maximum items to evaluate (not return)
-- Response size: Maximum 1 MB
+### 16. What is optimistic locking?
+
+Store a `version` attribute. Read the item, then update with a condition that the version is unchanged, and increment it. If another writer got there first, the condition fails and you re-read and retry.
+
+```python
+item = table.get_item(Key={"id": "123"})["Item"]
+try:
+    table.update_item(
+        Key={"id": "123"},
+        UpdateExpression="SET #d = :val, version = :new",
+        ConditionExpression="version = :cur",
+        ExpressionAttributeNames={"#d": "data"},
+        ExpressionAttributeValues={":val": "new", ":new": item["version"] + 1, ":cur": item["version"]},
+    )
+except table.meta.client.exceptions.ConditionalCheckFailedException:
+    ...  # re-read and retry
+```
+
+### 17. What are atomic counters, and what are their limits?
+
+An `UpdateItem` can increment a numeric attribute on the server without reading it first.
+
+```python
+table.update_item(
+    Key={"productId": "123"},
+    UpdateExpression="SET viewCount = if_not_exists(viewCount, :zero) + :inc",
+    ExpressionAttributeValues={":zero": 0, ":inc": 1},
+)
+```
+
+`ADD viewCount :inc` also works. Updates to one item are serialized, so the result is exact for each call. However, counters are **not idempotent**: if a request times out and you retry, you may count twice. Use them where small errors are acceptable (views, likes). For exact counts, use a conditional write or a transaction keyed by a request ID. A single hot counter item is also a hot key, so shard it for high rates.
+
+### 18. How do BatchGetItem and BatchWriteItem work?
+
+- `BatchGetItem`: up to 100 items or 16 MB from one or more tables. Not atomic.
+- `BatchWriteItem`: up to 25 `PutRequest` or `DeleteRequest` operations, 16 MB. It cannot update items or use conditions.
+
+Either call can return `UnprocessedKeys` or `UnprocessedItems` (due to throttling or size limits). Retry those with exponential backoff and jitter. Batches reduce round trips but do not save capacity, since each item is billed as if it were a separate operation.
+
+### 19. How does pagination work?
+
+`Query` and `Scan` stop after 1 MB of data read or after `Limit` items evaluated. If more data exists, the response contains `LastEvaluatedKey`. Pass it as `ExclusiveStartKey` in the next call. If `LastEvaluatedKey` is absent, there are no more results. An empty page with a `LastEvaluatedKey` is possible when a filter removes everything.
+
+```python
+kwargs = {"KeyConditionExpression": Key("pk").eq("USER#123")}
+items = []
+while True:
+    resp = table.query(**kwargs)
+    items.extend(resp["Items"])
+    if "LastEvaluatedKey" not in resp:
+        break
+    kwargs["ExclusiveStartKey"] = resp["LastEvaluatedKey"]
+```
+
+Return `LastEvaluatedKey` (encoded) to API clients as the page token. Do not use offsets.
+
+### 20. What is the difference between a key condition and a filter expression?
+
+- **KeyConditionExpression** selects items by key. It limits what DynamoDB reads, and so limits cost.
+- **FilterExpression** is applied after items are read, just before results are returned. It reduces the response size, but you still pay for all items read, and the 1 MB limit applies before filtering.
+
+Filtering on non-key attributes in large collections is a sign that you need a different key design or a GSI.
+
+### 21. How do update expressions and expression attribute names work?
+
+An `UpdateExpression` has clauses: `SET`, `REMOVE`, `ADD` (numbers and sets) and `DELETE` (remove from a set).
+
+Use `ExpressionAttributeNames` (`#n`) for attribute names that are reserved words (such as `name`, `status`, `data`) or contain special characters. Use `ExpressionAttributeValues` (`:v`) for values.
+
+```python
+table.update_item(
+    Key={"id": "123"},
+    UpdateExpression="SET #s = :s, tags = list_append(if_not_exists(tags, :empty), :t) REMOVE tempFlag",
+    ExpressionAttributeNames={"#s": "status"},
+    ExpressionAttributeValues={":s": "SHIPPED", ":t": ["priority"], ":empty": []},
+)
+```
+
+### 22. What is PartiQL for DynamoDB?
+
+PartiQL lets you read and write DynamoDB with SQL-compatible statements (`SELECT`, `INSERT`, `UPDATE`, `DELETE`) through the console, CLI and SDKs (`ExecuteStatement`, `BatchExecuteStatement`, `ExecuteTransaction`). It maps to the same operations underneath. A `SELECT` without a key condition becomes a scan, so the same cost rules apply.
+
+```sql
+SELECT * FROM "Music" WHERE Artist = 'The Beatles' AND SongTitle BEGINS_WITH 'Hey'
+```
+
+### 23. What backup and restore options exist?
+
+- **Point-in-time recovery (PITR)**: continuous backups with per-second granularity. The recovery window is configurable from 1 to 35 days (default 35). Billed by table size.
+- **On-demand backups**: full snapshots kept until you delete them. No impact on table performance.
+- **AWS Backup**: central scheduling, retention and cross-account or cross-Region copies.
+- **Export to S3**: full or incremental export (needs PITR) in DynamoDB JSON or Ion, with no read capacity used.
+
+Restores always create a **new table**. TTL settings, Auto Scaling and some other settings must be reconfigured on the restored table.
+
+### 24. What is DynamoDB Accelerator (DAX)?
+
+DAX is a managed in-memory cache that sits in front of DynamoDB and offers microsecond reads for cached items. You use the DAX client, with the same API.
+
+- Item cache (`GetItem`, `BatchGetItem`) and query cache (`Query`, `Scan`).
+- Write-through for writes sent through DAX.
+- Strongly consistent reads and transactional reads bypass the cache.
+- Best for read-heavy workloads on repeated keys. Not useful for write-heavy or strongly consistent workloads.
+- Cluster nodes run in your VPC across AZs. Items in the cache can be stale until the TTL expires or they are written through DAX.
+
+### 25. How does DynamoDB Auto Scaling work?
+
+For provisioned tables and GSIs, Application Auto Scaling adjusts capacity to keep utilization near a target (for example 70%), between minimum and maximum limits, using CloudWatch alarms.
+
+- Reacts after minutes of sustained load, so it does not absorb sudden spikes. Short bursts are covered by burst capacity only briefly.
+- Reads and writes scale separately, and each GSI needs its own policy.
+- The number of capacity decreases per table per day is limited (see quotas).
+- For unpredictable traffic, use on-demand mode.
+
+### 26. How do you reduce DynamoDB cost?
+
+- Choose the capacity mode that matches traffic. Use reserved capacity for steady provisioned usage (AWS advertises up to 54% for one year and 77% for three years, three-year terms in select Regions).
+- Use the **Standard-IA** table class when storage dominates cost (up to 60% lower storage price, higher read and write price). AWS guidance is that it pays off when storage exceeds about 50% of throughput cost.
+- Use TTL to delete old data.
+- Project only needed attributes into GSIs. Remove unused indexes.
+- Keep items small: short attribute names matter at large scale, and move large blobs to S3.
+- Prefer eventually consistent reads and `Query` over `Scan`.
+- Use DAX or another cache for hot reads.
 
 ## Advanced Level
 
-### 27. How does DynamoDB handle partition management?
+### 27. How do you design good partition keys and avoid hot partitions?
 
-DynamoDB automatically manages partitions based on:
+DynamoDB spreads data and traffic by partition key hash. A partition can serve up to 3,000 RCU and 1,000 WCU, and stores data in about 10 GB units, so a single key value cannot go beyond those throughput limits.
 
-**Partition calculation:**
+- Pick high-cardinality keys with evenly spread access (`userId`, `orderId`), not `status`, `date` or a few tenants.
+- A time-based key such as today's date sends all writes to one partition. Combine it with a high-cardinality part.
+- **Write sharding**: append a suffix, for example `PK = "2026-12-01#" + (hash(id) % 10)`. Reads then query all shards (scatter-gather) and merge.
+- Cache hot read items, and shard counters.
+- Use Contributor Insights to find hot keys.
+
+### 28. What are adaptive capacity and throttling causes?
+
+**Adaptive capacity** rebalances throughput to busier partitions automatically and can isolate frequently accessed items onto their own partitions. It works for both modes and needs no configuration. It cannot exceed per-partition limits, so one very hot key still throttles.
+
+Common throttling causes:
+
+- Consumption above provisioned capacity, or traffic that grows faster than on-demand can accommodate.
+- A hot key or hot partition.
+- A GSI without enough write capacity (this throttles base table writes).
+- Large items, or `Scan` and filtered queries that consume a lot of capacity.
+- Account or table quotas.
+
+Use SDK retries with exponential backoff and jitter, and watch `ThrottledRequests`, `ReadThrottleEvents` and `WriteThrottleEvents`.
+
+### 29. What is single-table design, and when should you avoid it?
+
+Single-table design stores several entity types in one table, using generic key names (`PK`, `SK`) and prefixes so that one `Query` can fetch related items.
+
 ```
-Partitions by Capacity = (RCU/3000) + (WCU/1000)
-Partitions by Size = Total Size / 10 GB
-Partitions = max(Partitions by Capacity, Partitions by Size)
+PK         | SK                 | attributes
+USER#123   | PROFILE            | name, email
+USER#123   | ORDER#2026-12-01#1 | total, status
+USER#123   | ORDER#2026-12-05#2 | total, status
 ```
 
-**Partition characteristics:**
-- 10 GB storage per partition
-- 3000 RCU per partition
-- 1000 WCU per partition
-- Automatic split when limits reached
-- Never merged back
+```python
+from boto3.dynamodb.conditions import Key
 
-**Implications:**
-- Throughput distributed across partitions
-- Hot partitions reduce effective throughput
-- Deleted items don't reduce partition count
+resp = table.query(
+    KeyConditionExpression=Key("PK").eq("USER#123") & Key("SK").begins_with("ORDER#")
+)
+```
 
-### 28. What is Adaptive Capacity in DynamoDB?
+Benefits: one round trip for related data, fewer tables to manage and monitor, transactions across entities.
 
-Adaptive Capacity automatically boosts throughput for partitions that receive more traffic.
+Trade-offs: harder to read and evolve, requires access patterns to be known up front, less convenient for analytics, and a single set of capacity and backup settings. Separate tables are a reasonable choice for small or fast-changing apps, different retention or throughput needs, or teams new to DynamoDB. Start from the list of access patterns, not the entities.
 
-**Features:**
-- Prevents throttling from hot partitions
-- No configuration needed
-- Borrows capacity from less active partitions
-- Works for up to 300 seconds
-- Enabled by default
+### 30. How do you model one-to-many and many-to-many relationships?
 
-**Limitations:**
-- Temporary solution
-- Not a replacement for good key design
-- May not handle sustained hot partition
+- **One-to-many with a composite key**: parent and children share the partition key, with sort key prefixes (`AUTHOR#1` / `BOOK#9`). One `Query` fetches the parent and all children.
+- **Embedding**: store a small, bounded list in the parent item. This is fine until the 400 KB limit or update frequency becomes a problem.
+- **Denormalization**: copy attributes needed for display to avoid joins, and update copies via Streams or transactions.
+- **GSI**: query the child by the parent when the child is keyed by its own ID (`GSI: authorId`).
+- **Many-to-many**: use an adjacency list. Store each edge as an item (`PK = USER#1, SK = GROUP#7`), with a GSI that swaps the keys to query in the other direction.
 
-**Best practice:**
-Still design for even distribution
+### 31. What are global tables?
 
-### 29. How do you implement one-to-many relationships in DynamoDB?
+Global tables replicate a table across Regions, and every replica accepts reads and writes (multi-active).
 
-**Pattern 1: Denormalization**
+- **Multi-Region eventual consistency (MREC)**: the default. Asynchronous replication, typically about a second. Concurrent writes to the same item are resolved with **last writer wins** by timestamp.
+- **Multi-Region strong consistency (MRSC)**: generally available since June 2025, available in a limited set of Regions (check the docs). Provides strongly consistent reads across Regions and zero RPO for acknowledged writes, with higher write latency. A table's mode cannot be changed after creation.
+- Requires Streams (managed for you), the same table name and key schema in each Region. Replicated writes consume replicated write capacity in each destination.
+- Availability SLA is 99.999% for multi-Region tables, compared with 99.99% for a single Region.
+
+To avoid conflicts under MREC, route each item's writes to a home Region where possible, and do not use read-modify-write counters across Regions.
+
+### 32. How do you store items larger than 400 KB?
+
+- Store the payload in **S3** and keep the S3 key, size and checksum in DynamoDB. Handle failures between the two writes, for example write S3 first, then DynamoDB, and clean up orphans.
+- Compress (gzip) large attributes before storing. They become Binary.
+- Split into chunks as separate items (`PK = DOC#1`, `SK = CHUNK#001`). Use only when chunks are naturally read together.
+- Keep rarely used large attributes out of GSI projections.
+
+### 33. How do you secure DynamoDB?
+
+- **Encryption at rest** is always on. Choose an AWS owned key (default, no extra charge), an AWS managed key, or a customer managed KMS key (KMS charges apply for the last two). Encryption in transit uses TLS.
+- **IAM**: grant least privilege per table and index. Use `dynamodb:LeadingKeys` and `dynamodb:Attributes` conditions for fine-grained access, for example per-tenant row access.
+- **Network**: use a **gateway VPC endpoint** (free) so traffic stays on the AWS network, and restrict it with an endpoint policy.
+- **Audit**: CloudTrail for control plane and optionally data events.
+- **Deletion protection** on the table, and PITR for recovery.
+
 ```json
 {
-  "authorId": "author-1",
-  "authorName": "John Doe",
-  "books": [
-    {"bookId": "book-1", "title": "Book One"},
-    {"bookId": "book-2", "title": "Book Two"}
-  ]
-}
-```
-
-**Pattern 2: Composite Key**
-```
-PK: authorId
-SK: BOOK#bookId
-
-Item 1: authorId#METADATA | SK: AUTHOR
-Item 2: authorId | SK: BOOK#book-1
-Item 3: authorId | SK: BOOK#book-2
-```
-
-**Pattern 3: GSI**
-```
-Base table: bookId (PK)
-GSI: authorId (PK) + title (SK)
-```
-
-### 30. Explain the Single Table Design pattern
-
-Single Table Design stores multiple entity types in one table.
-
-**Benefits:**
-- Fewer tables to manage
-- Reduced costs
-- Better performance
-- Atomic transactions across entities
-
-**Implementation:**
-```
-PK: ENTITY#ID
-SK: TYPE#METADATA
-
-User: USER#123 | USER#PROFILE
-Order: USER#123 | ORDER#2024-01-01
-Address: USER#123 | ADDRESS#HOME
-```
-
-**Best practices:**
-- Use prefixes for entity types
-- Overload indexes
-- Use generic attribute names
-- Design for access patterns
-- GSI for alternate queries
-
-**Example Query:**
-```python
-# Get user and all orders
-response = table.query(
-    KeyConditionExpression='PK = :pk AND begins_with(SK, :sk)',
-    ExpressionAttributeValues={
-        ':pk': 'USER#123',
-        ':sk': 'ORDER#'
+  "Effect": "Allow",
+  "Action": ["dynamodb:GetItem", "dynamodb:Query"],
+  "Resource": "arn:aws:dynamodb:us-east-1:123456789012:table/Orders",
+  "Condition": {
+    "ForAllValues:StringEquals": {
+      "dynamodb:LeadingKeys": ["${aws:PrincipalTag/tenantId}"]
     }
-)
-```
-
-### 31. What are DynamoDB atomic counters?
-
-Atomic counters allow increment/decrement operations without read-modify-write.
-
-**Syntax:**
-```python
-table.update_item(
-    Key={'productId': '123'},
-    UpdateExpression='ADD viewCount :inc',
-    ExpressionAttributeValues={':inc': 1}
-)
-```
-
-**Characteristics:**
-- Eventually consistent
-- No conditional check
-- Cannot cause validation errors
-- Idempotency not guaranteed
-- Can be negative
-
-**Use cases:**
-- View counts
-- Like counters
-- Inventory tracking
-- Analytics
-
-### 32. How do you handle large items in DynamoDB?
-
-**Strategies for > 400 KB items:**
-
-**1. Store in S3:**
-```json
-{
-  "itemId": "123",
-  "metadata": "...",
-  "dataLocation": "s3://bucket/key"
+  }
 }
 ```
 
-**2. Compression:**
-- Compress before storing
-- Decompress on read
-- Use gzip, zlib
+### 34. How do you monitor DynamoDB?
 
-**3. Attribute Projection:**
-- Don't index large attributes
-- Use sparse indexes
+CloudWatch metrics:
 
-**4. Splitting Items:**
-```
-Item 1: ID | CHUNK#1
-Item 2: ID | CHUNK#2
-Item 3: ID | CHUNK#3
-```
+- `ConsumedReadCapacityUnits` and `ConsumedWriteCapacityUnits` against provisioned values.
+- `ThrottledRequests`, `ReadThrottleEvents`, `WriteThrottleEvents`.
+- `SuccessfulRequestLatency`.
+- `UserErrors` (4xx, such as failed conditions), `SystemErrors` (5xx).
+- `ReplicationLatency` for global tables, and `IteratorAge` for stream consumers.
 
-### 33. What is DynamoDB Backups and Restore?
+Also use **CloudWatch Contributor Insights** for most accessed and most throttled keys, and CloudTrail and X-Ray for troubleshooting. Alarm on throttling and on consumption above about 80% of provisioned capacity.
 
-**Two types of backups:**
+### 35. How do you load or move large amounts of data?
 
-**1. On-Demand Backup:**
-- Manual backups
-- Retained until deleted
-- No performance impact
-- Full table backup
-- Cross-region copy supported
+- **Import from S3**: creates a new table from CSV, DynamoDB JSON or Ion files without consuming write capacity.
+- **Export to S3**: full or incremental export from a PITR-enabled table, with no impact on reads, for analytics with Athena.
+- **AWS DMS** for migration from other databases, or parallel `BatchWriteItem` with backoff for custom loads.
+- For schema changes (new key), create a new table or GSI and backfill it. Keys cannot be changed in place.
 
-**2. Point-in-Time Recovery (PITR):**
-- Continuous backups
-- 35-day retention
-- Second-level granularity
-- Automatic incremental
+### 36. When should you not use DynamoDB?
 
-**Restore options:**
-- Same region or cross-region
-- New table name
-- Same or different encryption
-- Exclude indexes
-
-### 34. How does DynamoDB encryption work?
-
-**Encryption at Rest:**
-- All tables encrypted by default
-- Three encryption options:
-  1. **AWS owned key**: Default, free
-  2. **AWS managed key**: Free, CloudTrail logs
-  3. **Customer managed key**: Full control, cost applies
-
-**Encryption in Transit:**
-- TLS/SSL for API calls
-- VPC endpoints supported
-
-**Features:**
-- Transparent encryption
-- No performance impact
-- Applies to table and indexes
-- Streams and backups also encrypted
-
-### 35. What are DynamoDB VPC Endpoints?
-
-VPC Endpoints allow private connectivity to DynamoDB without internet gateway.
-
-**Benefits:**
-- Enhanced security
-- Lower latency
-- No data transfer charges
-- Private traffic within AWS network
-
-**Types:**
-- Gateway endpoints (for DynamoDB)
-- Free of charge
-- Route table entries
-
-**Configuration:**
-```json
-{
-  "RouteTable": "rtb-xxx",
-  "Service": "com.amazonaws.region.dynamodb"
-}
-```
-
-### 36. How do you monitor DynamoDB performance?
-
-**CloudWatch Metrics:**
-- `ConsumedReadCapacityUnits`
-- `ConsumedWriteCapacityUnits`
-- `UserErrors` (400-level errors)
-- `SystemErrors` (500-level errors)
-- `ThrottledRequests`
-- `ReadThrottleEvents`/`WriteThrottleEvents`
-
-**CloudWatch Contributor Insights:**
-- Most accessed items
-- Most throttled keys
-- Traffic patterns
-
-**X-Ray:**
-- End-to-end tracing
-- Latency analysis
-- Error tracking
-
-**Best Practices:**
-- Set CloudWatch alarms
-- Monitor throttling
-- Track consumed capacity
-- Use dashboards
-
-### 37. What are common causes of throttling in DynamoDB?
-
-**Causes:**
-
-1. **Insufficient Capacity:**
-   - Exceeded provisioned RCU/WCU
-   - Solution: Increase capacity or use on-demand
-
-2. **Hot Partitions:**
-   - Uneven key distribution
-   - Solution: Better partition key design
-
-3. **Large Items:**
-   - Items consume multiple units
-   - Solution: Optimize item size
-
-4. **Burst Capacity Exhausted:**
-   - Temporary spike handling limit
-   - Solution: Use adaptive capacity
-
-5. **GSI Throttling:**
-   - GSI capacity too low
-   - Solution: Increase GSI throughput
-
-6. **Table/Account Limits:**
-   - Concurrent operations limit
-   - Solution: Request limit increase
-
-### 38. Explain DynamoDB Conflict Resolution in Global Tables
-
-**Last Writer Wins (LWW):**
-- Default conflict resolution
-- Based on timestamp
-- Most recent write wins
-- Microsecond precision
-
-**How it works:**
-```
-Region A writes at T1: value = "A"
-Region B writes at T2: value = "B"
-T2 > T1: value = "B" wins across all regions
-```
-
-**Considerations:**
-- Clock skew minimized by AWS
-- Cannot customize resolution logic
-- Design to avoid conflicts
-- Use unique identifiers per region
-
-**Avoiding conflicts:**
-- Region-specific partition keys
-- Separate workloads by region
-- Use version vectors
-
-### 39. What are DynamoDB Limits and Quotas?
-
-**Hard Limits:**
-- Item size: 400 KB
-- Partition key: 2048 bytes
-- Sort key: 1024 bytes
-- LSI per table: 5
-- GSI per table: 20
-- Attribute depth: 32 levels
-
-**Soft Limits (can be increased):**
-- Table count per region: 2,500
-- Provisioned throughput: 40,000 RCU/WCU per table
-- On-demand throughput: Higher, automatic
-
-**API Limits:**
-- BatchGetItem: 100 items, 16 MB
-- BatchWriteItem: 25 items, 16 MB
-- Query/Scan: 1 MB per request
-- TransactWriteItems: 100 items, 4 MB
-- TransactReadItems: 100 items, 4 MB
-
-### 40. How do you optimize costs in DynamoDB?
-
-**Strategies:**
-
-**1. Choose Right Capacity Mode:**
-- On-demand for unpredictable
-- Provisioned for predictable
-- Reserved capacity for long-term
-
-**2. Use TTL:**
-- Auto-delete expired data
-- No capacity consumed
-- Reduces storage costs
-
-**3. Optimize Indexes:**
-- Only necessary indexes
-- Project only required attributes
-- Remove unused indexes
-
-**4. Reduce Item Size:**
-- Shorter attribute names
-- Compress large attributes
-- Remove null attributes
-
-**5. Use Batch Operations:**
-- Reduce API calls
-- Better throughput utilization
-
-**6. Right-size Throughput:**
-- Monitor actual usage
-- Use Auto Scaling
-- Avoid over-provisioning
-
-**7. Use Standard-IA Table Class:**
-- For infrequently accessed data
-- Lower storage cost
-- Slightly higher read/write cost
-
-**8. Data Compression:**
-- Compress before storing
-- Reduces storage and transfer
-
----
-
-These comprehensive DynamoDB interview questions cover fundamental concepts through advanced patterns and best practices, preparing you for interviews at any level!
-
+- Access patterns are unknown or change constantly, or you need ad hoc queries, joins and aggregations. Use a relational database, or export to S3 and query with Athena.
+- You need complex multi-row transactions over large sets. DynamoDB transactions allow 100 items.
+- Items are large blobs. Use S3 with metadata in DynamoDB.
+- You need full-text search. Pair it with OpenSearch, or choose a search engine.
+- You need portability across clouds, since the API is AWS-specific.

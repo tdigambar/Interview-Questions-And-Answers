@@ -1,43 +1,57 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
-export default function SSEDemo({ url = '/events' }) {
+const MAX_EVENTS = 50;
+
+/**
+ * Subscribes to GET /events from node/sse-server/server.js.
+ * The server sends one JSON payload per second: { time, value }, with an `id:` line.
+ * Run the server (`node server.js`, port 3000) and the Vite dev server (port 5173,
+ * the server's default CORS allow-list). EventSource needs an absolute URL when the
+ * page and the API are on different origins.
+ */
+export default function SSEDemo({ url = 'http://localhost:3000/events' }) {
   const [events, setEvents] = useState([]);
-  const esRef = useRef(null);
+  const [status, setStatus] = useState('connecting');
 
   useEffect(() => {
     const es = new EventSource(url);
-    esRef.current = es;
+
+    es.onopen = () => setStatus('open');
 
     es.onmessage = (e) => {
+      let data;
       try {
-        const parsed = JSON.parse(e.data);
-        setEvents((prev) => [parsed, ...prev].slice(0, 50));
+        data = JSON.parse(e.data);
       } catch {
-        setEvents((prev) => [e.data, ...prev].slice(0, 50));
+        data = e.data;
       }
+      // lastEventId comes from the server's `id:` line, so it is a stable key
+      const entry = { id: e.lastEventId, data };
+      setEvents((prev) => [entry, ...prev].slice(0, MAX_EVENTS));
     };
 
-    es.onerror = (err) => {
-      console.error('SSE error', err);
-      // Close on error to avoid noisy reconnection loops in some environments
-      // Reconnect logic can be added here if desired
-      es.close();
+    // EventSource reconnects by itself (the server sends `retry: 3000`).
+    // Closing here would stop that, so only report the state.
+    es.onerror = () => {
+      setStatus(es.readyState === EventSource.CLOSED ? 'closed' : 'reconnecting');
     };
 
-    return () => {
-      es.close();
-    };
+    return () => es.close();
   }, [url]);
 
   return (
-    <div>
-      <h3>Server-Sent Events Demo</h3>
-      <p>Connected to: {url}</p>
+    <section aria-labelledby="sse-title">
+      <h3 id="sse-title">Server-Sent Events Demo</h3>
+      <p>
+        Connected to: {url} (<span role="status">{status}</span>)
+      </p>
       <ul>
-        {events.map((ev, i) => (
-          <li key={i}>{typeof ev === 'object' ? JSON.stringify(ev) : String(ev)}</li>
+        {events.map((ev) => (
+          <li key={ev.id}>
+            {typeof ev.data === 'object' ? JSON.stringify(ev.data) : String(ev.data)}
+          </li>
         ))}
       </ul>
-    </div>
+    </section>
   );
 }

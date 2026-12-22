@@ -1,0 +1,17 @@
+{
+  "name": "sse-server",
+  "version": "1.0.0",
+  "description": "Minimal Server-Sent Events (SSE) example with Express",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

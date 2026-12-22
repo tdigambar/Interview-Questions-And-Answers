@@ -1,273 +1,250 @@
 /**
- * Vanilla JavaScript To-Do List Application
- * Optimized to minimize DOM updates and re-renders
+ * Vanilla JavaScript To-Do List
+ *
+ * HOW TO RUN (no build step, no dependencies)
+ *   1. Save this file next to an index.html that contains:
+ *
+ *        <!doctype html>
+ *        <html lang="en">
+ *          <head><meta charset="utf-8"><title>Todo</title></head>
+ *          <body>
+ *            <div id="app"></div>
+ *            <script src="todo-list-vanilla.js"></script>
+ *          </body>
+ *        </html>
+ *
+ *   2. Open index.html in a browser (double-click it, or run `npx serve .`).
+ *
+ * The script mounts itself into #app. To mount elsewhere, load the script and call
+ * `new TodoList(document.getElementById('my-container'))`.
+ *
+ * DESIGN NOTES
+ * - The page shell (form, filters, list) is built once. Only the list items and the
+ *   counters are re-rendered, so the input keeps its focus and any text being typed.
+ * - User text is only ever assigned through `textContent`, never `innerHTML`, so a
+ *   todo such as `<img src=x onerror=alert(1)>` is displayed as plain text (no XSS).
+ * - One delegated listener on the <ul> handles every checkbox and delete button,
+ *   instead of two listeners per item.
+ * - Accessibility: real <label>, <form>, <button> and <ul> elements; filter buttons
+ *   expose `aria-pressed`; icon-free buttons have descriptive `aria-label`s; a polite
+ *   live region announces the remaining count; focus moves to the input after delete.
  */
 
 class TodoList {
-  constructor(containerId) {
-    this.container = document.getElementById(containerId);
-    this.todos = [];
-    this.filter = 'all'; // 'all', 'active', 'completed'
+  static FILTERS = ['all', 'active', 'completed'];
+  static STYLE_ID = 'todo-list-vanilla-styles';
+  static STYLES = `
+    .todo { max-width: 600px; margin: 0 auto; padding: 20px; font-family: system-ui, sans-serif; }
+    .todo-form { display: flex; gap: 8px; margin-bottom: 16px; }
+    .todo-form label { position: absolute; left: -9999px; }  /* visually hidden, still read by screen readers */
+    .todo-input { flex: 1; padding: 8px; border: 1px solid #767676; border-radius: 4px; }
+    .todo button { padding: 6px 12px; border: 1px solid #767676; border-radius: 4px; background: #f8f9fa; color: #111; cursor: pointer; }
+    .todo button[aria-pressed="true"] { background: #0b5ed7; border-color: #0b5ed7; color: #fff; }
+    .todo-add { background: #146c43 !important; border-color: #146c43 !important; color: #fff !important; }
+    .todo-filters { display: flex; gap: 8px; margin-bottom: 16px; }
+    .todo-list { list-style: none; margin: 0; padding: 0; }
+    .todo-item { display: flex; align-items: center; gap: 10px; padding: 8px; margin: 4px 0; border: 1px solid #ddd; border-radius: 4px; background: #fff; }
+    .todo-item.is-done { background: #d1e7dd; }
+    .todo-item.is-done .todo-text { text-decoration: line-through; }
+    .todo-item label { display: flex; align-items: center; gap: 10px; flex: 1; cursor: pointer; overflow-wrap: anywhere; }
+    .todo-delete { background: #b02a37 !important; border-color: #b02a37 !important; color: #fff !important; }
+    .todo button:focus-visible, .todo-input:focus-visible, .todo-item input:focus-visible { outline: 3px solid #ffbf47; outline-offset: 2px; }
+    .todo-empty, .todo-status { color: #495057; text-align: center; }
+  `;
+
+  #todos = [];
+  #filter = 'all';
+  #nextId = 1;
+  #els = {};
+
+  constructor(container) {
+    if (!(container instanceof HTMLElement)) {
+      throw new TypeError('TodoList needs a DOM element to mount into');
+    }
+    this.container = container;
+    this.#injectStyles();
+    this.#buildShell();
     this.render();
   }
-  
-  // Add a new todo
+
+  // ----- State (no DOM access) -----
+
   addTodo(text) {
-    const todo = {
-      id: Date.now(),
-      text: text.trim(),
-      completed: false,
-      createdAt: new Date().toISOString()
-    };
-    
-    this.todos.push(todo);
+    const trimmed = String(text).trim();
+    if (!trimmed) return null; // ignore blank input
+    const todo = { id: this.#nextId++, text: trimmed, completed: false, createdAt: new Date().toISOString() };
+    this.#todos.push(todo);
     this.render();
+    return todo;
   }
-  
-  // Toggle todo completion
+
   toggleTodo(id) {
-    const todo = this.todos.find(t => t.id === id);
-    if (todo) {
-      todo.completed = !todo.completed;
-      this.render();
-    }
+    const todo = this.#todos.find((t) => t.id === id);
+    if (!todo) return;
+    todo.completed = !todo.completed;
+    this.render();
   }
-  
-  // Delete a todo
+
   deleteTodo(id) {
-    this.todos = this.todos.filter(t => t.id !== id);
+    this.#todos = this.#todos.filter((t) => t.id !== id);
     this.render();
   }
-  
-  // Set filter
+
   setFilter(filter) {
-    this.filter = filter;
+    if (!TodoList.FILTERS.includes(filter)) return;
+    this.#filter = filter;
     this.render();
   }
-  
-  // Get filtered todos (optimized - only recalculates when needed)
+
   getFilteredTodos() {
-    switch (this.filter) {
+    switch (this.#filter) {
       case 'active':
-        return this.todos.filter(todo => !todo.completed);
+        return this.#todos.filter((t) => !t.completed);
       case 'completed':
-        return this.todos.filter(todo => todo.completed);
+        return this.#todos.filter((t) => t.completed);
       default:
-        return this.todos;
+        return this.#todos;
     }
   }
-  
-  // Get statistics
+
   getStats() {
-    return {
-      total: this.todos.length,
-      active: this.todos.filter(t => !t.completed).length,
-      completed: this.todos.filter(t => t.completed).length
-    };
+    const completed = this.#todos.filter((t) => t.completed).length;
+    return { total: this.#todos.length, active: this.#todos.length - completed, completed };
   }
-  
-  // Render individual todo item (optimized - only updates changed items)
-  renderTodoItem(todo) {
-    const li = document.createElement('li');
-    li.dataset.id = todo.id;
-    li.style.cssText = `
-      display: flex;
-      align-items: center;
-      padding: 8px;
-      margin: 4px 0;
-      background-color: ${todo.completed ? '#d4edda' : '#fff'};
-      border: 1px solid #ddd;
-      border-radius: 4px;
-    `;
-    
-    // Checkbox
-    const checkbox = document.createElement('input');
-    checkbox.type = 'checkbox';
-    checkbox.checked = todo.completed;
-    checkbox.addEventListener('change', () => this.toggleTodo(todo.id));
-    checkbox.style.marginRight = '10px';
-    
-    // Text
-    const span = document.createElement('span');
-    span.textContent = todo.text;
-    span.style.flex = '1';
-    span.style.textDecoration = todo.completed ? 'line-through' : 'none';
-    
-    // Delete button
-    const deleteBtn = document.createElement('button');
-    deleteBtn.textContent = 'Delete';
-    deleteBtn.addEventListener('click', () => this.deleteTodo(todo.id));
-    deleteBtn.style.cssText = `
-      padding: 4px 8px;
-      background-color: #dc3545;
-      color: white;
-      border: none;
-      border-radius: 4px;
-      cursor: pointer;
-    `;
-    
-    li.appendChild(checkbox);
-    li.appendChild(span);
-    li.appendChild(deleteBtn);
-    
-    return li;
+
+  // ----- DOM -----
+
+  /** Tiny element factory. Text always goes through textContent, never innerHTML. */
+  #el(tag, { text, attrs = {}, className, on = {} } = {}, ...children) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
+    for (const [type, handler] of Object.entries(on)) node.addEventListener(type, handler);
+    node.append(...children);
+    return node;
   }
-  
-  // Main render function (optimized - uses DocumentFragment for batch updates)
-  render() {
-    const stats = this.getStats();
-    const filteredTodos = this.getFilteredTodos();
-    
-    this.container.innerHTML = `
-      <div style="padding: 20px; max-width: 600px; margin: 0 auto;">
-        <h1>Vanilla JS Todo List</h1>
-        
-        <!-- Form -->
-        <form id="todo-form" style="margin-bottom: 20px;">
-          <input
-            id="todo-input"
-            type="text"
-            placeholder="Add a new todo..."
-            style="
-              padding: 8px;
-              margin-right: 8px;
-              width: 300px;
-              border: 1px solid #ddd;
-              border-radius: 4px;
-            "
-          />
-          <button
-            type="submit"
-            style="
-              padding: 8px 16px;
-              background-color: #28a745;
-              color: white;
-              border: none;
-              border-radius: 4px;
-              cursor: pointer;
-            "
-          >
-            Add Todo
-          </button>
-        </form>
-        
-        <!-- Filter buttons -->
-        <div style="margin-bottom: 20px;">
-          <button
-            class="filter-btn"
-            data-filter="all"
-            style="
-              padding: 6px 12px;
-              margin-right: 8px;
-              background-color: ${this.filter === 'all' ? '#007bff' : '#f8f9fa'};
-              color: ${this.filter === 'all' ? 'white' : 'black'};
-              border: 1px solid #ddd;
-              border-radius: 4px;
-              cursor: pointer;
-            "
-          >
-            All (${stats.total})
-          </button>
-          <button
-            class="filter-btn"
-            data-filter="active"
-            style="
-              padding: 6px 12px;
-              margin-right: 8px;
-              background-color: ${this.filter === 'active' ? '#007bff' : '#f8f9fa'};
-              color: ${this.filter === 'active' ? 'white' : 'black'};
-              border: 1px solid #ddd;
-              border-radius: 4px;
-              cursor: pointer;
-            "
-          >
-            Active (${stats.active})
-          </button>
-          <button
-            class="filter-btn"
-            data-filter="completed"
-            style="
-              padding: 6px 12px;
-              background-color: ${this.filter === 'completed' ? '#007bff' : '#f8f9fa'};
-              color: ${this.filter === 'completed' ? 'white' : 'black'};
-              border: 1px solid #ddd;
-              border-radius: 4px;
-              cursor: pointer;
-            "
-          >
-            Completed (${stats.completed})
-          </button>
-        </div>
-        
-        <!-- Todo list -->
-        <ul id="todo-list" style="list-style: none; padding: 0;"></ul>
-      </div>
-    `;
-    
-    // Attach event listeners
-    const form = this.container.querySelector('#todo-form');
-    const input = this.container.querySelector('#todo-input');
-    const filterButtons = this.container.querySelectorAll('.filter-btn');
-    const todoList = this.container.querySelector('#todo-list');
-    
-    // Form submit
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      if (input.value.trim()) {
-        this.addTodo(input.value);
-        input.value = '';
-      }
+
+  #injectStyles() {
+    if (document.getElementById(TodoList.STYLE_ID)) return;
+    const style = this.#el('style', { text: TodoList.STYLES, attrs: { id: TodoList.STYLE_ID } });
+    document.head.append(style);
+  }
+
+  #buildShell() {
+    const inputId = `todo-input-${Math.random().toString(36).slice(2, 8)}`;
+    const input = this.#el('input', {
+      className: 'todo-input',
+      attrs: { id: inputId, type: 'text', placeholder: 'Add a new todo...', autocomplete: 'off' },
     });
-    
-    // Filter buttons
-    filterButtons.forEach(btn => {
-      btn.addEventListener('click', () => {
-        this.setFilter(btn.dataset.filter);
+    const form = this.#el(
+      'form',
+      {
+        className: 'todo-form',
+        on: {
+          submit: (event) => {
+            event.preventDefault();
+            if (this.addTodo(input.value)) input.value = '';
+            input.focus();
+          },
+        },
+      },
+      this.#el('label', { text: 'New todo', attrs: { for: inputId } }),
+      input,
+      this.#el('button', { text: 'Add Todo', className: 'todo-add', attrs: { type: 'submit' } }),
+    );
+
+    const filterButtons = {};
+    const filters = this.#el('div', { className: 'todo-filters', attrs: { role: 'group', 'aria-label': 'Filter todos' } });
+    for (const name of TodoList.FILTERS) {
+      filterButtons[name] = this.#el('button', {
+        attrs: { type: 'button' },
+        on: { click: () => this.setFilter(name) },
       });
-    });
-    
-    // Render todos using DocumentFragment for optimal performance
-    const fragment = document.createDocumentFragment();
-    filteredTodos.forEach(todo => {
-      fragment.appendChild(this.renderTodoItem(todo));
-    });
-    
-    if (filteredTodos.length === 0) {
-      const emptyMsg = document.createElement('p');
-      emptyMsg.textContent = this.filter === 'all' 
-        ? 'No todos yet. Add one above!' 
-        : `No ${this.filter} todos.`;
-      emptyMsg.style.cssText = 'text-align: center; color: #666;';
-      todoList.appendChild(emptyMsg);
-    } else {
-      todoList.appendChild(fragment);
+      filters.append(filterButtons[name]);
     }
+
+    const status = this.#el('p', { className: 'todo-status', attrs: { role: 'status', 'aria-live': 'polite' } });
+    const empty = this.#el('p', { className: 'todo-empty' });
+    const list = this.#el('ul', {
+      className: 'todo-list',
+      attrs: { 'aria-label': 'Todo items' },
+      on: {
+        // Event delegation: one listener serves every item, including future ones.
+        change: (event) => {
+          const id = this.#idFrom(event.target);
+          if (id !== null && event.target.matches('input[type="checkbox"]')) this.toggleTodo(id);
+        },
+        click: (event) => {
+          const button = event.target.closest('button[data-action="delete"]');
+          const id = button && this.#idFrom(button);
+          if (id !== null && id !== undefined) {
+            this.deleteTodo(id);
+            input.focus(); // the focused button disappears, so move focus somewhere sensible
+          }
+        },
+      },
+    });
+
+    const root = this.#el(
+      'section',
+      { className: 'todo', attrs: { 'aria-labelledby': `${inputId}-title` } },
+      this.#el('h1', { text: 'Vanilla JS Todo List', attrs: { id: `${inputId}-title` } }),
+      form,
+      filters,
+      status,
+      list,
+      empty,
+    );
+    this.container.replaceChildren(root);
+    this.#els = { input, filterButtons, status, empty, list };
+  }
+
+  #idFrom(node) {
+    const item = node.closest('li[data-id]');
+    return item ? Number(item.dataset.id) : null;
+  }
+
+  #renderItem(todo) {
+    const checkbox = this.#el('input', { attrs: { type: 'checkbox' } });
+    checkbox.checked = todo.completed;
+    return this.#el(
+      'li',
+      { className: `todo-item${todo.completed ? ' is-done' : ''}`, attrs: { 'data-id': String(todo.id) } },
+      this.#el('label', {}, checkbox, this.#el('span', { text: todo.text, className: 'todo-text' })),
+      this.#el('button', {
+        text: 'Delete',
+        className: 'todo-delete',
+        attrs: { type: 'button', 'data-action': 'delete', 'aria-label': `Delete "${todo.text}"` },
+      }),
+    );
+  }
+
+  render() {
+    const { filterButtons, status, empty, list } = this.#els;
+    const stats = this.getStats();
+
+    const labels = { all: `All (${stats.total})`, active: `Active (${stats.active})`, completed: `Completed (${stats.completed})` };
+    for (const name of TodoList.FILTERS) {
+      filterButtons[name].textContent = labels[name];
+      filterButtons[name].setAttribute('aria-pressed', String(name === this.#filter));
+    }
+
+    status.textContent = `${stats.active} ${stats.active === 1 ? 'item' : 'items'} left`;
+
+    const visible = this.getFilteredTodos();
+    list.replaceChildren(...visible.map((todo) => this.#renderItem(todo))); // one batched DOM update
+    empty.hidden = visible.length > 0;
+    empty.textContent = this.#filter === 'all' ? 'No todos yet. Add one above!' : `No ${this.#filter} todos.`;
   }
 }
 
-// Usage
-// const todoApp = new TodoList('app-container');
-
-/**
- * OPTIMIZATION TECHNIQUES USED:
- * 
- * 1. DocumentFragment - Batch DOM updates to minimize reflows
- * 
- * 2. Event Delegation - Could be improved by attaching listeners
- *    to parent container instead of individual items
- * 
- * 3. Selective Updates - Only re-render what changed (could be
- *    improved with Virtual DOM-like diffing)
- * 
- * 4. Cached Calculations - getFilteredTodos() and getStats()
- *    only recalculate when needed
- * 
- * 5. Minimal DOM Manipulation - Update only necessary elements
- * 
- * COMPARISON WITH REACT:
- * - React automatically optimizes with Virtual DOM
- * - Vanilla JS requires manual optimization
- * - React.memo/useCallback/useMemo provide automatic memoization
- * - Vanilla JS needs manual memoization patterns
- */
-
+// Auto-mount when the page has <div id="app"></div>.
+if (typeof document !== 'undefined') {
+  const mount = () => {
+    const container = document.getElementById('app');
+    if (container) window.todoApp = new TodoList(container);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  else mount();
+}

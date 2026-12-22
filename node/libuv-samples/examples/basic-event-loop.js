@@ -1,57 +1,40 @@
 'use strict';
 
 /**
- * Basic libuv event loop demonstration
- * This example shows the fundamental concepts of how libuv's event loop works
+ * Basic event loop demonstration.
+ *
+ * Guaranteed order (CommonJS):
+ *   synchronous code -> process.nextTick queue -> Promise microtasks -> event loop phases
+ *
+ * NOT guaranteed: setTimeout(0) vs setImmediate when both are scheduled from the
+ * main module. It depends on how fast the process reaches the first loop
+ * iteration. Inside an I/O callback, setImmediate always runs first.
  */
 
-console.log('=== Libuv Event Loop Basic Demo ===\n');
+const fs = require('fs');
 
-// 1. Synchronous code executes first
-console.log('1. Synchronous code - executes immediately');
+console.log('=== Event Loop Basic Demo ===\n');
 
-// 2. process.nextTick has the highest priority
-process.nextTick(() => {
-  console.log('2. process.nextTick - highest priority, executes before any other async operation');
-});
+console.log('1. Synchronous code runs first');
 
-// 3. Promise microtasks execute after nextTick
-Promise.resolve().then(() => {
-  console.log('3. Promise.then - microtask, executes after nextTick');
-});
+setTimeout(() => console.log('5. setTimeout(0) - Timers phase (order vs setImmediate varies here)'), 0);
 
-// 4. setImmediate executes in the Check phase
-setImmediate(() => {
-  console.log('4. setImmediate - executes in Check phase');
-});
+setImmediate(() => console.log('6. setImmediate - Check phase (order vs setTimeout(0) varies here)'));
 
-// 5. setTimeout(0) executes in Timer phase
+Promise.resolve().then(() => console.log('4. Promise.then - microtask, runs after the nextTick queue'));
+
+process.nextTick(() => console.log('3. process.nextTick - runs before promise microtasks'));
+
+console.log('2. More synchronous code - end of the main script\n');
+
+// Inside an I/O callback the order IS deterministic: the loop is in the Poll
+// phase, so the Check phase (setImmediate) comes before the next Timers phase.
 setTimeout(() => {
-  console.log('5. setTimeout(0) - executes in Timer phase');
-}, 0);
+  console.log('\n--- Inside an I/O callback ---');
+  fs.readFile(__filename, () => {
+    setTimeout(() => console.log('8. setTimeout(0) - runs on the next loop iteration'), 0);
+    setImmediate(() => console.log('7. setImmediate - always first inside an I/O callback'));
+  });
+}, 50);
 
-// 6. setTimeout with delay executes after the specified time
-setTimeout(() => {
-  console.log('6. setTimeout(1000) - executes after 1 second');
-}, 1000);
-
-// 7. More synchronous code
-console.log('7. More synchronous code - executes immediately');
-
-// 8. Another nextTick (will be queued)
-process.nextTick(() => {
-  console.log('8. Another process.nextTick - queued after the first one');
-});
-
-// 9. Another Promise
-Promise.resolve().then(() => {
-  console.log('9. Another Promise.then - queued after the first one');
-});
-
-console.log('10. End of synchronous code - event loop will now process async operations\n');
-
-// Wait a bit to see all outputs
-setTimeout(() => {
-  console.log('\n=== Demo completed ===');
-  process.exit(0);
-}, 2000);
+setTimeout(() => console.log('\n=== Demo completed ==='), 200);

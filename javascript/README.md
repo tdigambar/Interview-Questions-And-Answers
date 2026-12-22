@@ -2241,7 +2241,7 @@ const modernMax = Math.max(...[1, 2, 3, 4, 5]); // 5
 
 - `bind()` returns a new function and its bound `this` cannot be changed afterwards, even with `call`. Arrow functions ignore `call`, `apply` and `bind` for `this`.
 - In strict mode, `fn.call(null)` gives `this === null`. In sloppy mode it becomes the global object.
-- A common interview task is to implement `bind` or `call` yourself (see the polyfill question and `JAVASCRIPT_PROGRAMS.md`).
+- A common interview task is to implement `bind` or `call` yourself (see the polyfill question and [programs.md](programs.md)).
 
 **When to Use Each:**
 

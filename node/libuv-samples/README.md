@@ -1,174 +1,115 @@
-# Libuv Sample Implementation
+# Libuv Samples
 
-This directory contains comprehensive examples and demonstrations of how libuv works in Node.js. Libuv is the C library that provides the event loop and asynchronous I/O capabilities that make Node.js so powerful.
+Small, runnable examples that show how the Node.js event loop and libuv work. They use only Node.js built-in modules, so there is nothing to install.
 
-## What is Libuv?
+Requires Node.js >= 20.11.0 (see the repo `.nvmrc`).
 
-Libuv is a multi-platform C library that provides support for asynchronous I/O operations. It was originally written for Node.js but is now used by other projects as well. Libuv provides:
+## What is libuv?
 
-- **Event Loop**: The core of Node.js's asynchronous behavior
-- **Thread Pool**: For CPU-intensive operations
-- **File System Operations**: Asynchronous file I/O
-- **Network Operations**: TCP/UDP sockets, HTTP, etc.
-- **Timers**: setTimeout, setInterval, setImmediate
-- **Process Management**: Child processes, signals
+libuv is the C library behind Node.js that provides:
 
-## Event Loop Phases
+- **The event loop**, which runs your callbacks.
+- **A thread pool** (default 4 threads) for work that has no non-blocking OS API: most `fs` calls, `dns.lookup`, `crypto.pbkdf2` / `scrypt` / `randomBytes`, and `zlib`.
+- **Non-blocking network I/O** (TCP, UDP, pipes) through the OS (epoll, kqueue, IOCP). Sockets do **not** use the thread pool.
+- Timers, child processes, signals and file watching.
 
-The libuv event loop consists of several phases that execute in order:
+## Event loop phases
 
-1. **Timer Phase**: Executes callbacks scheduled by `setTimeout()` and `setInterval()`
-2. **Pending Callbacks Phase**: Executes I/O callbacks deferred to the next loop iteration
-3. **Idle/Prepare Phase**: Used internally by libuv
-4. **Poll Phase**: Fetches new I/O events and executes I/O related callbacks
-5. **Check Phase**: Executes callbacks scheduled by `setImmediate()`
-6. **Close Callbacks Phase**: Executes close callbacks (e.g., `socket.on('close', ...)`)
+Each loop iteration runs these phases in order:
 
-## Examples
+1. **Timers**: `setTimeout` / `setInterval` callbacks that are due.
+2. **Pending callbacks**: some deferred system callbacks (for example certain TCP errors).
+3. **Idle, prepare**: internal use only.
+4. **Poll**: new I/O events and their callbacks; the loop may wait here.
+5. **Check**: `setImmediate` callbacks.
+6. **Close callbacks**: for example `socket.on('close')`.
 
-### 1. Basic Event Loop (`examples/basic-event-loop.js`)
-Demonstrates the fundamental concepts of how libuv's event loop works:
+`process.nextTick` and promise microtasks are not phases. They run after the current callback finishes, before the loop moves on. The `nextTick` queue is drained first, then promise microtasks.
+
+## Run the examples
+
 ```bash
-npm run basic-event-loop
-```
-
-### 2. Async I/O Demo (`examples/async-io-demo.js`)
-Shows how libuv handles file system operations asynchronously:
-```bash
+node index.js --help          # list examples
+npm run basic-event-loop      # or: node index.js basic-event-loop
 npm run async-io
-```
-
-### 3. Event Loop Phases (`examples/event-loop-phases.js`)
-Detailed demonstration of all event loop phases and execution order:
-```bash
 npm run event-loop-phases
-```
-
-### 4. Thread Pool Demo (`examples/thread-pool-demo.js`)
-Shows how libuv uses a thread pool for certain operations:
-```bash
 npm run thread-pool
-```
-
-### 5. Performance Monitoring (`examples/performance-monitoring.js`)
-Tools to monitor libuv performance and event loop health:
-```bash
 npm run performance
+npm test                      # runs all five and fails if any exits non-zero
 ```
 
-## Key Concepts Demonstrated
+| Script | File | Shows |
+|--------|------|-------|
+| `basic-event-loop` | `examples/basic-event-loop.js` | sync, `nextTick`, promises, timers, `setImmediate`, and the order inside an I/O callback |
+| `async-io` | `examples/async-io-demo.js` | `fs/promises`, a free main thread during I/O, concurrent operations, error handling, cleanup |
+| `event-loop-phases` | `examples/event-loop-phases.js` | phase order, the close-callbacks phase, blocking the loop vs yielding with `setImmediate` |
+| `thread-pool` | `examples/thread-pool-demo.js` | pool size effect on parallel `pbkdf2`, sync vs async |
+| `performance` | `examples/performance-monitoring.js` | timer lag, event loop utilization, memory |
 
-### 1. Event Loop Execution Order
+Each example finishes by itself in a few seconds. Timings differ between machines.
+
+### Try a different thread pool size
+
+```bash
+# macOS / Linux
+UV_THREADPOOL_SIZE=1 npm run thread-pool
+UV_THREADPOOL_SIZE=8 npm run thread-pool
+```
+
+```powershell
+# PowerShell
+$env:UV_THREADPOOL_SIZE = 1; npm run thread-pool
+Remove-Item Env:UV_THREADPOOL_SIZE
+```
+
+The variable must be set before the first thread pool use, which is why it is set outside the script.
+
+## Key concepts
+
+### 1. Execution order
 
 ```javascript
-// Execution order: nextTick > Promise > setImmediate > setTimeout(0)
-process.nextTick(() => console.log('1. nextTick'));
-Promise.resolve().then(() => console.log('2. Promise'));
-setImmediate(() => console.log('3. setImmediate'));
-setTimeout(() => console.log('4. setTimeout(0)'), 0);
+setTimeout(() => console.log('timeout'), 0);
+setImmediate(() => console.log('immediate'));
+Promise.resolve().then(() => console.log('promise'));
+process.nextTick(() => console.log('nextTick'));
+console.log('sync');
+// sync, nextTick, promise, then timeout/immediate
 ```
 
-### 2. Microtask Queue vs Macrotask Queue
+- `sync` first, then the `nextTick` queue, then promise microtasks.
+- From the main module, the order of `setTimeout(0)` and `setImmediate` is **not guaranteed**. It depends on process performance.
+- Inside an I/O callback, `setImmediate` **always** runs before `setTimeout(0)`.
 
-- **Microtasks**: process.nextTick, Promise.then, queueMicrotask
-- **Macrotasks**: setTimeout, setInterval, setImmediate, I/O operations
+### 2. Microtasks vs macrotasks
 
-### 3. Thread Pool Usage
+- **Microtasks**: `process.nextTick`, `Promise.then`, `queueMicrotask`.
+- **Macrotasks** (loop phases): timers, I/O callbacks, `setImmediate`, close callbacks.
+- A microtask that keeps scheduling more microtasks starves the loop.
 
-Libuv uses a thread pool (default 4 threads) for:
-- File system operations
-- DNS lookups
-- CPU-intensive operations
+### 3. Thread pool
 
-### 4. Non-blocking I/O
+- Used by: `fs`, `dns.lookup`, `crypto` (`pbkdf2`, `scrypt`, `randomBytes`), `zlib`.
+- Not used by: network sockets, timers, or your JavaScript code. A `for` loop in a promise executor still blocks the main thread. Use `worker_threads` for CPU-bound JavaScript.
+- Pool size: `UV_THREADPOOL_SIZE` (default 4, maximum 1024).
 
-All I/O operations in Node.js are non-blocking thanks to libuv:
-- File system operations
-- Network requests
-- Database queries
+### 4. Blocking the loop
 
-## Installation
+Any long synchronous work (large `JSON.parse`, `*Sync` APIs, tight loops) delays every timer and request. Split work with `setImmediate`, or move it to a worker thread.
 
-```bash
-npm install
-```
+## Interview questions these examples help answer
 
-## Usage
+1. Explain the Node.js event loop and its phases.
+2. What is the difference between `setImmediate` and `setTimeout(0)`?
+3. Where does `process.nextTick` run, and how is it different from a promise?
+4. What does the libuv thread pool do, and what does it not do?
+5. Why is `crypto.pbkdf2Sync` bad in a server?
+6. How do you measure event loop lag?
+7. What happens when you block the event loop?
 
-Run any of the examples:
+## Further reading
 
-```bash
-# Basic event loop demonstration
-npm run basic-event-loop
-
-# Async I/O operations
-npm run async-io
-
-# Event loop phases
-npm run event-loop-phases
-
-# Thread pool usage
-npm run thread-pool
-
-# Performance monitoring
-npm run performance
-```
-
-## Understanding the Output
-
-### Event Loop Execution Order
-The examples will show you the exact order in which different types of callbacks are executed, helping you understand:
-- Why `process.nextTick` executes before `setImmediate`
-- How Promise microtasks are prioritized
-- The difference between timer and check phases
-
-### Performance Metrics
-The performance monitoring example shows:
-- Event loop lag measurements
-- Memory usage patterns
-- CPU usage statistics
-- Thread pool utilization
-
-## Best Practices
-
-1. **Avoid Blocking Operations**: Use asynchronous alternatives
-2. **Understand Execution Order**: nextTick > Promise > setImmediate > setTimeout
-3. **Monitor Event Loop**: Use tools like clinic.js or 0x for profiling
-4. **Use Worker Threads**: For CPU-intensive operations
-5. **Optimize I/O**: Batch operations when possible
-
-## Performance Considerations
-
-- **Event Loop Lag**: Monitor with `process.hrtime()`
-- **Memory Usage**: Watch for memory leaks in long-running processes
-- **Thread Pool**: Increase UV_THREADPOOL_SIZE for I/O heavy applications
-- **Garbage Collection**: Monitor GC frequency and duration
-
-## Debugging Tips
-
-1. Use `--trace-event-categories` flag for detailed event tracing
-2. Monitor with `process.memoryUsage()` and `process.cpuUsage()`
-3. Use `setImmediate()` to break up long-running operations
-4. Profile with Node.js built-in profiler or external tools
-
-## Further Reading
-
-- [Node.js Event Loop Documentation](https://nodejs.org/en/docs/guides/event-loop-timers-and-nexttick/)
-- [Libuv Official Documentation](http://docs.libuv.org/)
-- [Understanding the Node.js Event Loop](https://blog.risingstack.com/node-js-at-scale-understanding-node-js-event-loop/)
-- [Node.js Performance Best Practices](https://nodejs.org/en/docs/guides/simple-profiling/)
-
-## Interview Questions
-
-These examples help answer common interview questions like:
-
-1. **"Explain the Node.js event loop"**
-2. **"What's the difference between setImmediate and setTimeout(0)?"**
-3. **"How does Node.js handle blocking operations?"**
-4. **"What is the thread pool in Node.js?"**
-5. **"How do you monitor Node.js performance?"**
-6. **"Explain the difference between microtasks and macrotasks"**
-7. **"What happens when you block the event loop?"**
-8. **"How does libuv work?"**
-
-Run the examples and study the output to understand these concepts deeply!
+- [The Node.js Event Loop](https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick)
+- [libuv design overview](https://docs.libuv.org/en/v1.x/design.html)
+- [perf_hooks: monitorEventLoopDelay](https://nodejs.org/api/perf_hooks.html#perf_hooksmonitoreventloopdelayoptions)
+- [worker_threads](https://nodejs.org/api/worker_threads.html)

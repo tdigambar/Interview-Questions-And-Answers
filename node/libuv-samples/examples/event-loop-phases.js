@@ -1,139 +1,82 @@
 'use strict';
 
 /**
- * Libuv Event Loop Phases Demonstration
- * This example shows the different phases of the libuv event loop
+ * Event loop phases (libuv), in order of each iteration:
+ *   1. timers             setTimeout / setInterval callbacks
+ *   2. pending callbacks  some deferred system callbacks (e.g. certain TCP errors)
+ *   3. idle, prepare      internal use only
+ *   4. poll               new I/O events and their callbacks (fs, network)
+ *   5. check              setImmediate callbacks
+ *   6. close callbacks    e.g. socket.on('close')
+ * process.nextTick and promise microtasks run between callbacks, not as a phase.
  */
 
-console.log('=== Libuv Event Loop Phases Demo ===\n');
+const fs = require('fs');
+const net = require('net');
 
-// Phase 1: Timer Phase
-console.log('Setting up Timer Phase operations...');
-setTimeout(() => {
-  console.log('⏰ Timer Phase: setTimeout(100) executed');
-}, 100);
+console.log('=== Event Loop Phases Demo ===\n');
 
-setTimeout(() => {
-  console.log('⏰ Timer Phase: setTimeout(200) executed');
-}, 200);
-
-setInterval(() => {
-  console.log('⏰ Timer Phase: setInterval executed');
-}, 300);
-
-// Phase 2: Pending Callbacks Phase
-// This phase executes I/O callbacks deferred to the next loop iteration
-console.log('Setting up Pending Callbacks Phase operations...');
-
-// Phase 3: Idle/Prepare Phase
-// Used internally by libuv
-
-// Phase 4: Poll Phase
-// This phase fetches new I/O events and executes I/O related callbacks
-console.log('Setting up Poll Phase operations...');
-
-// Simulate I/O operation with setImmediate
-setImmediate(() => {
-  console.log('📡 Poll Phase: setImmediate executed (simulating I/O completion)');
-});
-
-// Phase 5: Check Phase
-// This phase executes callbacks scheduled by setImmediate
-console.log('Setting up Check Phase operations...');
-setImmediate(() => {
-  console.log('✅ Check Phase: setImmediate callback executed');
-});
-
-setImmediate(() => {
-  console.log('✅ Check Phase: Another setImmediate callback executed');
-});
-
-// Phase 6: Close Callbacks Phase
-// This phase executes close callbacks
-console.log('Setting up Close Callbacks Phase operations...');
-
-// Demonstrate the execution order with different async operations
-console.log('\n=== Demonstrating Execution Order ===\n');
-
-// Synchronous code
-console.log('1. Synchronous code - executes first');
-
-// process.nextTick has highest priority
-process.nextTick(() => {
-  console.log('2. process.nextTick - highest priority');
-});
-
-// Promise microtasks
-Promise.resolve().then(() => {
-  console.log('3. Promise.then - microtask queue');
-});
-
-// setImmediate (Check phase)
-setImmediate(() => {
-  console.log('4. setImmediate - Check phase');
-});
-
-// setTimeout(0) (Timer phase)
-setTimeout(() => {
-  console.log('5. setTimeout(0) - Timer phase');
-}, 0);
-
-// More synchronous code
-console.log('6. More synchronous code');
-
-// Another nextTick
-process.nextTick(() => {
-  console.log('7. Another process.nextTick');
-});
-
-// Another Promise
-Promise.resolve().then(() => {
-  console.log('8. Another Promise.then');
-});
-
-console.log('9. End of synchronous code - event loop starts processing\n');
-
-// Demonstrate event loop blocking
-console.log('=== Demonstrating Event Loop Blocking ===\n');
-
-let blockCount = 0;
-const blockInterval = setInterval(() => {
-  blockCount++;
-  console.log(`Blocking operation ${blockCount} - this blocks the event loop`);
-
-  // Block the event loop for 50ms
-  const start = Date.now();
-  while (Date.now() - start < 50) {
-    // Blocking operation
-  }
-
-  if (blockCount >= 3) {
-    clearInterval(blockInterval);
-    console.log('Blocking demo completed\n');
-  }
-}, 100);
-
-// Non-blocking alternative
-console.log('=== Demonstrating Non-blocking Alternative ===\n');
-
-let nonBlockCount = 0;
-const nonBlockInterval = setInterval(() => {
-  nonBlockCount++;
-  console.log(`Non-blocking operation ${nonBlockCount} - this doesn't block the event loop`);
-
-  // Use setImmediate to break up the work
-  setImmediate(() => {
-    console.log(`  Non-blocking work ${nonBlockCount} completed asynchronously`);
+function demoPhaseOrder () {
+  return new Promise((resolve) => {
+    console.log('--- Phase order inside one I/O callback ---');
+    fs.readFile(__filename, () => {
+      console.log('poll:   fs.readFile callback');
+      setTimeout(() => console.log('timers: setTimeout(0), next iteration'), 0);
+      setImmediate(() => console.log('check:  setImmediate, same iteration, after poll'));
+      process.nextTick(() => console.log('tick:   process.nextTick, right after this callback'));
+      Promise.resolve().then(() => console.log('micro:  promise, after nextTick'));
+      // Resolve after the timers phase of the next iteration
+      setTimeout(resolve, 50);
+    });
   });
+}
 
-  if (nonBlockCount >= 3) {
-    clearInterval(nonBlockInterval);
-    console.log('Non-blocking demo completed\n');
-  }
-}, 100);
+function demoCloseCallbacks () {
+  return new Promise((resolve) => {
+    console.log('\n--- Close callbacks phase ---');
+    const server = net.createServer((socket) => socket.end());
+    server.listen(0, '127.0.0.1', () => {
+      const client = net.connect(server.address().port, '127.0.0.1');
+      client.on('close', () => {
+        console.log('close:  socket "close" event');
+        server.close(resolve);
+      });
+      client.resume();
+    });
+  });
+}
 
-// Cleanup and exit
-setTimeout(() => {
-  console.log('=== Event Loop Phases Demo completed ===');
-  process.exit(0);
-}, 2000);
+async function demoBlocking () {
+  console.log('\n--- Blocking the event loop delays timers ---');
+  const scheduled = Date.now();
+  const lateness = await new Promise((resolve) => {
+    setTimeout(() => resolve(Date.now() - scheduled), 50);
+    // Synchronous busy loop: nothing else can run for 200ms
+    const start = Date.now();
+    while (Date.now() - start < 200) { /* block */ }
+  });
+  console.log(`setTimeout(50) fired after ${lateness}ms because the loop was blocked for 200ms`);
+
+  console.log('\n--- Yielding with setImmediate keeps the loop responsive ---');
+  const ticks = [];
+  const timer = setInterval(() => ticks.push(Date.now()), 10);
+  let chunks = 0;
+  await new Promise((resolve) => {
+    const work = () => {
+      const start = Date.now();
+      while (Date.now() - start < 20) { /* 20ms slice of work */ }
+      if (++chunks < 10) setImmediate(work);
+      else resolve();
+    };
+    work();
+  });
+  clearInterval(timer);
+  console.log(`10 slices of work ran and the timer still fired ${ticks.length} times in between`);
+}
+
+(async () => {
+  await demoPhaseOrder();
+  await demoCloseCallbacks();
+  await demoBlocking();
+  console.log('\n=== Event Loop Phases Demo completed ===');
+})();

@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo, memo } from 'react';
+import { useState, useCallback, useMemo, memo } from 'react';
 
 /**
  * Optimized To-Do List Application
@@ -7,12 +7,15 @@ import React, { useState, useCallback, useMemo, memo } from 'react';
  * - useCallback for function memoization
  * - useMemo for computed values
  * - Proper key usage
+ *
+ * Note: with the React Compiler (React 19+ toolchain) most manual memo/useCallback/useMemo
+ * is applied automatically. Measure with the React DevTools Profiler before adding it by hand.
  */
 
 // Memoized TodoItem component - only re-renders when its props change
 const TodoItem = memo(({ todo, onToggle, onDelete }) => {
-  console.log(`Rendering TodoItem: ${todo.id}`); // For debugging re-renders
-  
+  // console.log(`Rendering TodoItem: ${todo.id}`); // Uncomment to observe re-renders
+
   return (
     <li style={{ 
       display: 'flex', 
@@ -26,6 +29,7 @@ const TodoItem = memo(({ todo, onToggle, onDelete }) => {
       <input
         type="checkbox"
         checked={todo.completed}
+        aria-label={`Mark "${todo.text}" as ${todo.completed ? 'active' : 'completed'}`}
         onChange={() => onToggle(todo.id)}
         style={{ marginRight: '10px' }}
       />
@@ -36,6 +40,8 @@ const TodoItem = memo(({ todo, onToggle, onDelete }) => {
         {todo.text}
       </span>
       <button
+        type="button"
+        aria-label={`Delete "${todo.text}"`}
         onClick={() => onDelete(todo.id)}
         style={{
           padding: '4px 8px',
@@ -52,26 +58,27 @@ const TodoItem = memo(({ todo, onToggle, onDelete }) => {
   );
 });
 
-// Custom comparison function for React.memo (optional)
-// Only re-render if todo object reference changes
 TodoItem.displayName = 'TodoItem';
 
 // Memoized TodoForm component
 const TodoForm = memo(({ onAdd }) => {
   const [input, setInput] = useState('');
   
-  const handleSubmit = useCallback((e) => {
+  // Not wrapped in useCallback: it depends on input, and <form> is a DOM element, so memoizing gains nothing
+  const handleSubmit = (e) => {
     e.preventDefault();
-    if (input.trim()) {
-      onAdd(input.trim());
+    const text = input.trim();
+    if (text) {
+      onAdd(text);
       setInput('');
     }
-  }, [input, onAdd]);
+  };
   
   return (
     <form onSubmit={handleSubmit} style={{ marginBottom: '20px' }}>
       <input
         type="text"
+        aria-label="New todo"
         value={input}
         onChange={(e) => setInput(e.target.value)}
         placeholder="Add a new todo..."
@@ -112,7 +119,7 @@ function TodoList() {
     setTodos(prevTodos => [
       ...prevTodos,
       {
-        id: Date.now(),
+        id: crypto.randomUUID(), // Date.now() can collide for rapid adds
         text,
         completed: false,
         createdAt: new Date().toISOString()
@@ -134,7 +141,6 @@ function TodoList() {
   
   // Memoized filtered todos - only recalculates when todos or filter changes
   const filteredTodos = useMemo(() => {
-    console.log('Filtering todos...'); // For debugging
     switch (filter) {
       case 'active':
         return todos.filter(todo => !todo.completed);
@@ -163,6 +169,8 @@ function TodoList() {
       {/* Filter buttons */}
       <div style={{ marginBottom: '20px' }}>
         <button
+          type="button"
+          aria-pressed={filter === 'all'}
           onClick={() => setFilter('all')}
           style={{
             padding: '6px 12px',
@@ -177,6 +185,8 @@ function TodoList() {
           All ({stats.total})
         </button>
         <button
+          type="button"
+          aria-pressed={filter === 'active'}
           onClick={() => setFilter('active')}
           style={{
             padding: '6px 12px',
@@ -191,6 +201,8 @@ function TodoList() {
           Active ({stats.active})
         </button>
         <button
+          type="button"
+          aria-pressed={filter === 'completed'}
           onClick={() => setFilter('completed')}
           style={{
             padding: '6px 12px',
@@ -206,7 +218,7 @@ function TodoList() {
       </div>
       
       {/* Todo list */}
-      <ul style={{ listStyle: 'none', padding: 0 }}>
+      <ul style={{ listStyle: 'none', padding: 0 }} aria-label="Todos">
         {filteredTodos.map(todo => (
           <TodoItem
             key={todo.id} // Stable key prevents unnecessary re-renders
@@ -218,7 +230,7 @@ function TodoList() {
       </ul>
       
       {filteredTodos.length === 0 && (
-        <p style={{ textAlign: 'center', color: '#666' }}>
+        <p role="status" style={{ textAlign: 'center', color: '#666' }}>
           {filter === 'all' 
             ? 'No todos yet. Add one above!' 
             : `No ${filter} todos.`}
@@ -254,4 +266,3 @@ export default TodoList;
  * - Expensive calculations (filtering, stats) only run when needed
  * - Prevents cascading re-renders throughout the component tree
  */
-

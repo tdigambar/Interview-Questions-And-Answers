@@ -1,307 +1,155 @@
 # Todo Application API
 
-A RESTful CRUD API for managing todos built with Express.js and MongoDB Native Driver.
+A RESTful CRUD API for managing todos, built with Express and the MongoDB native driver (no Mongoose).
 
 ## Features
 
-- ✅ Complete CRUD operations (Create, Read, Update, Delete)
-- ✅ Advanced filtering and pagination
-- ✅ Text search functionality
-- ✅ Priority-based organization
-- ✅ Statistics and analytics
-- ✅ Overdue todo tracking
-- ✅ Comprehensive test coverage
+- CRUD operations with validation (types, lengths, priority, dates, tags)
+- Filtering, text search, sorting (whitelisted fields) and pagination (max 100 per page)
+- Statistics and overdue-todo endpoints
+- Explicit CORS allow-list, 100 KB body limit, no internal error details in 500 responses
+- Graceful shutdown on `SIGINT` / `SIGTERM`
+- Jest + Supertest integration tests
+
+## Requirements
+
+- Node.js >= 20.11.0 (see the repo `.nvmrc`)
+- A running MongoDB (default `mongodb://localhost:27017`)
 
 ## Installation
 
 ```bash
-# Install dependencies
 npm install
-
-# Create .env file
-touch .env
-
-# Add the following to .env:
-# PORT=5000
-# MONGODB_URI=mongodb://localhost:27017
+cp .env.example .env     # PowerShell: Copy-Item .env.example .env
 ```
+
+`.env` variables:
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `PORT` | `5000` | HTTP port |
+| `MONGODB_URI` | `mongodb://localhost:27017` | MongoDB connection string |
+| `DB_NAME` | `todoapp` | Database name |
+| `CORS_ORIGIN` | `http://localhost:5173` | Comma-separated allowed browser origins |
 
 ## Running the Application
 
 ```bash
-# Development mode with auto-reload
-npm run dev
-
-# Production mode
-npm start
+npm run dev    # auto-reload with nodemon
+npm start      # plain node
 ```
 
-The server will start on `http://localhost:5000`
+The server listens on `http://localhost:5000`. Importing `todoApplication.js` (as the tests do) does not start the server; it only starts when run directly.
 
 ## API Endpoints
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| POST | `/api/todos` | Create a new todo |
-| GET | `/api/todos` | Get all todos (with filtering & pagination) |
-| GET | `/api/todos/:id` | Get a single todo by ID |
-| PUT | `/api/todos/:id` | Update a todo |
-| PATCH | `/api/todos/:id/toggle` | Toggle todo completion status |
-| DELETE | `/api/todos/:id` | Delete a todo |
+| POST | `/api/todos` | Create a todo |
+| GET | `/api/todos` | List todos (filter, search, sort, paginate) |
+| GET | `/api/todos/overdue` | Incomplete todos past their due date |
+| GET | `/api/todos/stats/summary` | Totals and counts by priority |
+| GET | `/api/todos/:id` | Get one todo |
+| PUT | `/api/todos/:id` | Update the fields that are sent |
+| PATCH | `/api/todos/:id/toggle` | Toggle completion |
 | DELETE | `/api/todos/completed/all` | Delete all completed todos |
-| GET | `/api/todos/stats/summary` | Get todo statistics |
-| GET | `/api/todos/overdue` | Get overdue todos |
+| DELETE | `/api/todos/:id` | Delete one todo |
 | GET | `/health` | Health check |
+
+Query parameters for `GET /api/todos`: `completed` (`true`/`false`), `priority`, `search`, `sortBy` (`createdAt`, `updatedAt`, `title`, `priority`, `dueDate`, `completed`), `order` (`asc`/`desc`), `page`, `limit`.
+
+Route order matters in Express: static paths such as `/overdue` must be declared before `/:id`, otherwise `overdue` is treated as an id.
 
 ## API Examples
 
-### Create a Todo
 ```bash
+# Create
 curl -X POST http://localhost:5000/api/todos \
   -H "Content-Type: application/json" \
-  -d '{
-    "title": "Buy groceries",
-    "description": "Milk, Bread, Eggs",
-    "priority": "high",
-    "dueDate": "2025-11-01",
-    "tags": ["shopping"]
-  }'
-```
+  -d '{"title":"Buy groceries","description":"Milk, Bread, Eggs","priority":"high","dueDate":"2030-11-01","tags":["shopping"]}'
 
-### Get All Todos with Filters
-```bash
-# Get all todos
-curl http://localhost:5000/api/todos
+# List with filters (quote URLs that contain &)
+curl "http://localhost:5000/api/todos?completed=false&priority=high&page=1&limit=10"
+curl "http://localhost:5000/api/todos?search=groceries"
+curl "http://localhost:5000/api/todos?sortBy=priority&order=desc"
 
-# Filter by completion status
-curl http://localhost:5000/api/todos?completed=false
-
-# Filter by priority
-curl http://localhost:5000/api/todos?priority=high
-
-# Search todos
-curl http://localhost:5000/api/todos?search=groceries
-
-# Pagination
-curl http://localhost:5000/api/todos?page=1&limit=10
-
-# Sort by priority
-curl http://localhost:5000/api/todos?sortBy=priority&order=desc
-```
-
-### Update a Todo
-```bash
+# Update, toggle, delete
 curl -X PUT http://localhost:5000/api/todos/<todo-id> \
-  -H "Content-Type: application/json" \
-  -d '{
-    "title": "Updated title",
-    "completed": true
-  }'
-```
-
-### Toggle Completion
-```bash
-curl -X PATCH http://localhost:5000/api/todos/<todo-id>/toggle
-```
-
-### Delete a Todo
-```bash
+  -H "Content-Type: application/json" -d '{"title":"Updated title","completed":true}'
+curl -X PATCH  http://localhost:5000/api/todos/<todo-id>/toggle
 curl -X DELETE http://localhost:5000/api/todos/<todo-id>
-```
 
-### Get Statistics
-```bash
+# Statistics and overdue
 curl http://localhost:5000/api/todos/stats/summary
+curl http://localhost:5000/api/todos/overdue
 ```
 
 ## Running Tests
 
-This application includes comprehensive test coverage using Jest and Supertest.
+The tests are integration tests: they call the real API against a real MongoDB. They use a separate database (`todoapp_test`) and delete its `todos` documents before each test.
 
-### Prerequisites for Testing
-
-Make sure MongoDB is running locally on port 27017 before running tests.
-
-### Test Commands
+1. Start MongoDB on `localhost:27017`, or set `TEST_MONGODB_URI`.
+2. Run:
 
 ```bash
-# Run all tests
-npm test
-
-# Run tests in watch mode (useful during development)
-npm run test:watch
-
-# Run tests with coverage report
-npm run test:coverage
+npm test                 # all tests, verbose
+npm run test:coverage    # with coverage report in ./coverage
+npm run test:watch       # re-run on changes
 ```
 
-### Test Coverage
-
-The test suite covers:
-- ✅ All CRUD operations (Create, Read, Update, Delete)
-- ✅ Input validation for all fields
-- ✅ Error handling (404, 400, 500)
-- ✅ Edge cases (empty strings, null values, etc.)
-- ✅ Pagination and filtering
-- ✅ Text search functionality
-- ✅ Statistics and analytics endpoints
-- ✅ Overdue todo detection
-- ✅ Toggle completion functionality
-- ✅ Bulk delete operations
-
-### Test Structure
-
-```
-todoApplication.test.js
-├── CREATE Tests
-│   ├── Create todo successfully
-│   ├── Create with minimal fields
-│   ├── Validation errors
-│   └── Edge cases
-├── READ Tests
-│   ├── Get all todos
-│   ├── Filtering (by status, priority)
-│   ├── Pagination
-│   ├── Sorting
-│   ├── Search
-│   └── Get single todo
-├── UPDATE Tests
-│   ├── Update todo successfully
-│   ├── Partial updates
-│   ├── Validation
-│   └── Error handling
-├── DELETE Tests
-│   ├── Delete single todo
-│   ├── Delete all completed
-│   └── Error handling
-├── STATISTICS Tests
-│   ├── Get summary statistics
-│   └── Get overdue todos
-└── UTILITY Tests
-    ├── Health check
-    ├── 404 handler
-    └── Edge cases
-```
-
-### Example Test Output
-
-```bash
-npm test
-
-PASS  ./todoApplication.test.js
-  Todo Application API Tests
-    POST /api/todos - Create Todo
-      ✓ should create a new todo successfully (123ms)
-      ✓ should create todo with minimal required fields (45ms)
-      ✓ should fail when title is missing (34ms)
-      ✓ should fail when title is too short (28ms)
-      ✓ should fail when title exceeds 100 characters (31ms)
-    GET /api/todos - Get All Todos
-      ✓ should get all todos (67ms)
-      ✓ should filter todos by completion status (52ms)
-      ✓ should filter todos by priority (48ms)
-    ...
-
-Test Suites: 1 passed, 1 total
-Tests:       45 passed, 45 total
-Coverage:    95%
-```
-
-### Coverage Report
-
-After running `npm run test:coverage`, a detailed HTML coverage report will be generated in the `coverage` directory. Open `coverage/index.html` in your browser to view it.
+Verified result on Node 24 with MongoDB 8 (in-memory server): 43 tests passed, 0 failed.
 
 ## Data Schema
 
-### Todo Object
-
 ```javascript
 {
-  "_id": ObjectId,              // Auto-generated MongoDB ID
-  "title": String,              // Required, 3-100 characters
-  "description": String,        // Optional, max 500 characters
-  "completed": Boolean,         // Default: false
-  "priority": String,           // "low" | "medium" | "high", Default: "medium"
-  "dueDate": Date,              // Optional
-  "tags": Array<String>,        // Optional
-  "createdAt": Date,            // Auto-generated
-  "updatedAt": Date             // Auto-updated
+  _id: ObjectId,         // generated by MongoDB
+  title: String,         // required, 3-100 characters, trimmed
+  description: String,   // optional, max 500 characters, trimmed
+  completed: Boolean,    // default false
+  priority: String,      // "low" | "medium" | "high", default "medium"
+  dueDate: Date | null,  // optional
+  tags: [String],        // optional, max 20 tags of up to 50 characters
+  createdAt: Date,
+  updatedAt: Date
 }
 ```
 
-## Validation Rules
-
-- **title**: Required, 3-100 characters, trimmed
-- **description**: Optional, max 500 characters, trimmed
-- **priority**: Must be "low", "medium", or "high"
-- **dueDate**: Optional, valid date
-- **tags**: Optional, array of strings
-
 ## Error Responses
-
-All error responses follow this format:
 
 ```json
 {
   "success": false,
-  "message": "Error description",
-  "errors": ["Detailed error messages"]
+  "message": "Validation failed",
+  "errors": ["Title must be at least 3 characters"]
 }
 ```
 
-## Technologies Used
-
-- **Express.js** - Web framework
-- **MongoDB** - Database
-- **MongoDB Native Driver** - Database driver (no Mongoose)
-- **CORS** - Cross-origin resource sharing
-- **dotenv** - Environment variable management
-- **Jest** - Testing framework
-- **Supertest** - HTTP assertions for testing
+| Status | Meaning |
+|--------|---------|
+| 400 | Validation failed, invalid id, invalid query, or malformed JSON |
+| 404 | Todo or route not found |
+| 413 | Request body larger than 100 KB |
+| 500 | Unexpected server error (details are logged, not returned) |
+| 503 | Database not connected yet |
 
 ## Project Structure
 
 ```
 todoApplication/
-├── todoApplication.js          # Main application file
-├── todoApplication.test.js     # Test suite
-├── package.json                # Dependencies and scripts
-├── README.md                   # This file
-└── .env                        # Environment variables (not in git)
+├── todoApplication.js        # App, routes, DB connection, server start
+├── todoApplication.test.js   # Jest + Supertest integration tests
+├── package.json
+├── .env.example              # Copy to .env (git-ignored)
+└── README.md
 ```
-
-## Development Tips
-
-1. **Use nodemon for development**: `npm run dev` automatically restarts the server on file changes
-
-2. **Run tests during development**: `npm run test:watch` runs tests automatically when files change
-
-3. **Check test coverage**: `npm run test:coverage` shows which parts of code are tested
-
-4. **Environment variables**: Copy `.env.example` to `.env` and adjust as needed
 
 ## Troubleshooting
 
-### MongoDB Connection Issues
-- Ensure MongoDB is running: `mongosh` or check system services
-- Verify connection string in `.env` file
-- Check MongoDB port (default: 27017)
-
-### Test Failures
-- Ensure test database is accessible
-- Clear test database before running tests
-- Check for port conflicts
-
-### Port Already in Use
-```bash
-# Find process using port 5000
-lsof -i :5000
-
-# Kill the process
-kill -9 <PID>
-```
+- **`MongoServerSelectionError` / tests time out**: MongoDB is not running or `MONGODB_URI` / `TEST_MONGODB_URI` is wrong. Check with `mongosh`.
+- **Port already in use**: change `PORT`, or find the process (Linux/macOS: `lsof -i :5000`; Windows: `netstat -ano | findstr :5000`).
+- **CORS errors in the browser**: add the page origin to `CORS_ORIGIN`.
 
 ## License
 
 MIT
-

@@ -2,7 +2,7 @@
 
 Questions on relational databases and SQL, from basics to concurrency, indexing and scaling. Examples use standard SQL. Where MySQL, PostgreSQL or SQL Server differ, the answer says so. The window, CTE and puzzle queries were run on SQLite against the sample data below to check the output comments. Dialect-specific statements (`MERGE`, `ON DUPLICATE KEY`, locking hints, plans) were not run.
 
-Related: [PostgreSQL](../postgresql/README.md) and [MongoDB](../mongodb/README.md) keep the product-specific behavior of transactions, locking and indexing. This guide holds the general concepts. Injection and other security topics are in the [Application Security guide](../security/README.md).
+Related: [SQL Server and T-SQL](sql-server.md), [PostgreSQL](../postgresql/README.md) and [MongoDB](../mongodb/README.md) keep the product-specific behavior of transactions, locking and indexing. This guide holds the general concepts. Injection and other security topics are in the [Application Security guide](../security/README.md).
 
 ## Table of Contents
 

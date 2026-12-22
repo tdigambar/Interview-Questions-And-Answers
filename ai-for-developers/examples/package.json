@@ -1,0 +1,8 @@
+{
+  "name": "ai-for-developers-examples",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

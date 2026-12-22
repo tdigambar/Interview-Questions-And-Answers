@@ -1,12 +1,17 @@
 # Next.js Interview Questions and Answers
 
-A comprehensive collection of Next.js interview questions covering basic to advanced concepts for full-stack React development interviews.
+A collection of Next.js interview questions covering basic to advanced concepts for full-stack React interviews.
+
+> **Version note:** Answers target **Next.js 16** (React 19.2, Turbopack by default). Where Next.js 15 or the legacy Pages Router behaves differently, the answer says so.
 
 ## Table of Contents
 
 - [Basic Level](#basic-level)
 - [Intermediate Level](#intermediate-level)
 - [Advanced Level](#advanced-level)
+- [Production and Operations](#production-and-operations)
+- [Scenario-Based Questions](#scenario-based-questions)
+- [Best Practices](#best-practices)
 
 ---
 
@@ -14,791 +19,742 @@ A comprehensive collection of Next.js interview questions covering basic to adva
 
 ### 1. What is Next.js?
 
-Next.js is a React-based framework developed by Vercel that enables server-side rendering (SSR), static site generation (SSG), and other advanced features for building production-ready web applications. It provides an opinionated structure with built-in routing, optimization, and deployment features.
+Next.js is a React framework from Vercel for building full-stack web applications. It adds routing, multiple rendering strategies (static, server, streaming), data fetching, caching, image/font optimization, API endpoints and a build toolchain (Turbopack) on top of React.
 
 ### 2. What are the main features of Next.js?
 
-- **Server-Side Rendering (SSR)**: Render pages on the server
-- **Static Site Generation (SSG)**: Pre-render pages at build time
-- **File-based Routing**: Automatic routing based on file structure
-- **API Routes**: Built-in API endpoints
-- **Image Optimization**: Automatic image optimization
-- **Code Splitting**: Automatic code splitting for faster page loads
-- **Fast Refresh**: Instant feedback during development
-- **TypeScript Support**: Built-in TypeScript support
-- **CSS/Sass Support**: Built-in styling options
-- **Incremental Static Regeneration (ISR)**: Update static pages after build
+- **File-based routing** (App Router and Pages Router)
+- **React Server Components** and streaming
+- **Server Actions** for mutations
+- **Rendering strategies**: static (SSG), dynamic (SSR), ISR, Partial Prerendering / Cache Components
+- **Route Handlers** (API endpoints)
+- **Built-in optimization**: `next/image`, `next/font`, `next/script`, automatic code splitting
+- **Turbopack** bundler (default in Next.js 16 for dev and build)
+- **Metadata API** for SEO
+- **Proxy** (formerly Middleware) for request interception
+- **TypeScript** support out of the box
 
 ### 3. What is the difference between Next.js and React?
 
 | Next.js | React |
 |---------|-------|
-| Framework | Library |
-| Built-in routing | Requires React Router |
-| SSR and SSG support | Client-side rendering only |
-| API routes included | No backend capabilities |
-| File-based routing | Manual route configuration |
-| Image optimization built-in | Requires additional setup |
-| SEO-friendly by default | Requires additional work for SEO |
+| Framework | UI library |
+| Routing, bundling, rendering, caching included | You choose a router, bundler and data layer |
+| Implements React Server Components and Server Actions | Defines the RSC and Actions primitives, but needs a framework to run them |
+| Server and client rendering, static export | Client rendering by default (Vite/CRA) |
+| Built-in image, font and script optimization | Requires extra libraries |
 
 ### 4. How do you create a new Next.js application?
 
 ```bash
-# Using create-next-app
 npx create-next-app@latest my-app
-
-# With TypeScript
-npx create-next-app@latest my-app --typescript
-
-# Navigate to project
 cd my-app
-
-# Run development server
 npm run dev
 ```
+
+The CLI prompts for TypeScript, ESLint, Tailwind CSS, the `src/` directory, the App Router, the import alias, and whether to use the React Compiler. Recent versions default to TypeScript, App Router and Turbopack.
 
 ### 5. What is the folder structure in Next.js?
 
 ```
 my-app/
-├── app/                 # App Router (Next.js 13+)
-│   ├── layout.tsx       # Root layout
+├── app/                 # App Router
+│   ├── layout.tsx       # Root layout (required)
 │   ├── page.tsx         # Home page
+│   ├── globals.css
 │   └── about/
-│       └── page.tsx     # About page
-├── pages/               # Pages Router (legacy)
-│   ├── index.js         # Home page
-│   ├── about.js         # About page
-│   └── api/
-│       └── hello.js     # API route
-├── public/              # Static assets
-├── styles/              # CSS files
-├── components/          # React components
-├── next.config.js       # Next.js configuration
+│       └── page.tsx     # /about
+├── pages/               # Pages Router (legacy, can coexist with app/)
+├── public/              # Static assets served from /
+├── components/          # Shared components (convention, not required)
+├── proxy.ts             # Request interception (middleware.ts before v16)
+├── next.config.ts       # Configuration (.js/.mjs also supported)
 └── package.json
 ```
 
-### 6. What is file-based routing in Next.js?
+With the `src/` option, `app/`, `pages/` and `proxy.ts` live inside `src/`.
 
-Next.js automatically creates routes based on the file structure in the `pages` or `app` directory.
+### 6. What are the special file conventions in the App Router?
 
-**Pages Router:**
-```
-pages/
-├── index.js           → /
-├── about.js           → /about
-├── blog/
-│   ├── index.js       → /blog
-│   └── [slug].js      → /blog/:slug
-└── products/
-    └── [id].js        → /products/:id
-```
+| File | Purpose |
+|------|---------|
+| `layout.tsx` | Shared UI that persists across navigation |
+| `page.tsx` | Makes a route publicly accessible |
+| `template.tsx` | Like a layout but re-mounts on every navigation |
+| `loading.tsx` | Suspense fallback for the segment |
+| `error.tsx` | Error boundary for the segment (must be a Client Component) |
+| `global-error.tsx` | Error boundary for the root layout |
+| `not-found.tsx` | UI for `notFound()` and unmatched URLs |
+| `route.ts` | Route Handler (API endpoint) |
+| `default.tsx` | Fallback for a parallel route slot |
 
-**App Router (Next.js 13+):**
+### 7. What is file-based routing in Next.js?
+
+Routes are created from the folder structure.
+
+**App Router:**
 ```
 app/
-├── page.tsx           → /
-├── about/
-│   └── page.tsx       → /about
+├── page.tsx              → /
+├── about/page.tsx        → /about
 └── blog/
-    ├── page.tsx       → /blog
-    └── [slug]/
-        └── page.tsx   → /blog/:slug
+    ├── page.tsx          → /blog
+    └── [slug]/page.tsx   → /blog/:slug
 ```
 
-### 7. What is the difference between Pages Router and App Router?
+**Pages Router (legacy):**
+```
+pages/
+├── index.js        → /
+├── about.js        → /about
+└── blog/[slug].js  → /blog/:slug
+```
 
-| Pages Router (Legacy) | App Router (Next.js 13+) |
-|----------------------|--------------------------|
+### 8. What is the difference between Pages Router and App Router?
+
+| Pages Router | App Router |
+|--------------|-----------|
 | `pages/` directory | `app/` directory |
-| Page components are default exports | `page.tsx/js` files |
-| `getServerSideProps`, `getStaticProps` | Server Components by default |
-| Client-side by default | Server-side by default |
-| `_app.js` for layouts | Nested layouts with `layout.tsx` |
-| Less flexibility | More flexible and powerful |
+| Components are SSR/SSG and fully hydrated on the client | Server Components by default, only Client Components are hydrated |
+| `getStaticProps`, `getServerSideProps`, `getStaticPaths` | `async` components, `fetch`, `generateStaticParams` |
+| `_app.js` / `_document.js` | Nested `layout.tsx` |
+| `pages/api/*` | `route.ts` Route Handlers |
+| `next/head` | Metadata API |
+| No streaming of UI parts | Streaming with Suspense, `loading.tsx` |
+| Both routers can coexist in one project | Recommended for new projects |
 
-### 8. How do you navigate between pages in Next.js?
+### 9. How do you navigate between pages in Next.js?
 
-```jsx
+```tsx
+'use client';
+
 import Link from 'next/link';
 import { useRouter } from 'next/navigation'; // App Router
-// import { useRouter } from 'next/router'; // Pages Router
+// import { useRouter } from 'next/router';  // Pages Router
 
-function Navigation() {
+export default function Navigation() {
   const router = useRouter();
-  
+
   return (
-    <div>
-      {/* Using Link component (preferred) */}
+    <>
       <Link href="/about">About</Link>
-      <Link href="/blog/post-1">Blog Post</Link>
-      
-      {/* Programmatic navigation */}
-      <button onClick={() => router.push('/contact')}>
-        Contact
-      </button>
-    </div>
+      <button onClick={() => router.push('/contact')}>Contact</button>
+    </>
   );
 }
 ```
 
-### 9. What are dynamic routes in Next.js?
+On the server use `redirect('/login')` or `permanentRedirect()` from `next/navigation`. `Link` prefetches routes that enter the viewport (in production).
 
-Dynamic routes use brackets `[]` in the filename to create parameterized routes.
+### 10. What are dynamic routes in Next.js?
 
-**Pages Router:**
-```jsx
-// pages/blog/[slug].js
-import { useRouter } from 'next/router';
+Brackets in a folder name create a parameter.
 
-export default function BlogPost() {
-  const router = useRouter();
-  const { slug } = router.query;
-  
+| Pattern | Example match |
+|---------|---------------|
+| `[slug]` | `/blog/a` |
+| `[...slug]` (catch-all) | `/shop/a/b/c` |
+| `[[...slug]]` (optional catch-all) | `/shop` and `/shop/a/b` |
+
+```tsx
+// app/blog/[slug]/page.tsx
+// In Next.js 15+, params is a Promise
+export default async function BlogPost({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
   return <h1>Post: {slug}</h1>;
 }
 ```
 
-**App Router:**
-```jsx
-// app/blog/[slug]/page.tsx
-export default function BlogPost({ params }: { params: { slug: string } }) {
-  return <h1>Post: {params.slug}</h1>;
-}
+In Client Components, read the value with `useParams()` or React's `use(params)`.
+
+### 11. What is the public folder used for?
+
+Files in `public/` are served from the site root without processing.
+
+```tsx
+<img src="/logo.png" alt="Logo" />
 ```
 
-### 10. What is the public folder used for?
+### 12. What are route groups and private folders?
 
-The public folder stores static assets that are served from the root URL without processing.
+- **Route groups** `(marketing)`: organize routes or apply different layouts without changing the URL. `app/(shop)/cart/page.tsx` is `/cart`.
+- **Private folders** `_components`: opt a folder out of routing so it can hold colocated code.
 
-```jsx
-// Accessing files from public/
-<img src="/logo.png" alt="Logo" />
-<link rel="icon" href="/favicon.ico" />
+```
+app/
+├── (marketing)/
+│   ├── layout.tsx
+│   └── about/page.tsx    → /about
+├── (app)/
+│   ├── layout.tsx
+│   └── dashboard/page.tsx → /dashboard
+└── _lib/                 (not routable)
 ```
 
 ---
 
 ## Intermediate Level
 
-### 11. What is getStaticProps?
+### 13. What are Server Components and Client Components?
 
-`getStaticProps` runs at build time and generates static pages with pre-fetched data.
-
-```jsx
-// pages/blog.js
-export default function Blog({ posts }) {
-  return (
-    <ul>
-      {posts.map(post => (
-        <li key={post.id}>{post.title}</li>
-      ))}
-    </ul>
-  );
-}
-
-export async function getStaticProps() {
-  const res = await fetch('https://api.example.com/posts');
-  const posts = await res.json();
-  
-  return {
-    props: { posts },
-    revalidate: 60, // ISR: Revalidate every 60 seconds
-  };
-}
-```
-
-### 12. What is getServerSideProps?
-
-`getServerSideProps` runs on every request and renders pages on the server.
-
-```jsx
-// pages/profile.js
-export default function Profile({ user }) {
-  return <div>Welcome, {user.name}</div>;
-}
-
-export async function getServerSideProps(context) {
-  const { req, res, query, params } = context;
-  
-  const response = await fetch('https://api.example.com/user');
-  const user = await response.json();
-  
-  return {
-    props: { user },
-  };
-}
-```
-
-### 13. What is getStaticPaths?
-
-`getStaticPaths` specifies which dynamic routes to pre-render at build time.
-
-```jsx
-// pages/posts/[id].js
-export default function Post({ post }) {
-  return <h1>{post.title}</h1>;
-}
-
-export async function getStaticPaths() {
-  const res = await fetch('https://api.example.com/posts');
-  const posts = await res.json();
-  
-  const paths = posts.map(post => ({
-    params: { id: post.id.toString() },
-  }));
-  
-  return {
-    paths,
-    fallback: false, // false, true, or 'blocking'
-  };
-}
-
-export async function getStaticProps({ params }) {
-  const res = await fetch(`https://api.example.com/posts/${params.id}`);
-  const post = await res.json();
-  
-  return {
-    props: { post },
-  };
-}
-```
-
-### 14. What is the difference between fallback: false, true, and 'blocking' in getStaticPaths?
-
-- **fallback: false**: Returns 404 for paths not returned by getStaticPaths
-- **fallback: true**: Shows fallback version while generating page in background
-- **fallback: 'blocking'**: Server-side renders page on first request (no fallback UI)
-
-```jsx
-export async function getStaticPaths() {
-  return {
-    paths: [{ params: { id: '1' } }],
-    fallback: 'blocking',
-  };
-}
-```
-
-### 15. What is Incremental Static Regeneration (ISR)?
-
-ISR allows you to update static pages after build time without rebuilding the entire site.
-
-```jsx
-export async function getStaticProps() {
-  const data = await fetchData();
-  
-  return {
-    props: { data },
-    revalidate: 10, // Regenerate page every 10 seconds
-  };
-}
-```
-
-### 16. How do you create API routes in Next.js?
-
-API routes provide backend functionality within Next.js applications.
-
-**Pages Router:**
-```js
-// pages/api/hello.js
-export default function handler(req, res) {
-  if (req.method === 'GET') {
-    res.status(200).json({ message: 'Hello World' });
-  } else if (req.method === 'POST') {
-    const { name } = req.body;
-    res.status(200).json({ message: `Hello ${name}` });
-  } else {
-    res.status(405).json({ message: 'Method not allowed' });
-  }
-}
-```
-
-**App Router:**
-```ts
-// app/api/hello/route.ts
-import { NextResponse } from 'next/server';
-
-export async function GET(request: Request) {
-  return NextResponse.json({ message: 'Hello World' });
-}
-
-export async function POST(request: Request) {
-  const body = await request.json();
-  return NextResponse.json({ message: `Hello ${body.name}` });
-}
-```
-
-### 17. What is the Image component in Next.js?
-
-The `next/image` component provides automatic image optimization.
-
-```jsx
-import Image from 'next/image';
-
-export default function Home() {
-  return (
-    <div>
-      {/* Local image */}
-      <Image
-        src="/profile.jpg"
-        alt="Profile"
-        width={500}
-        height={500}
-        priority
-      />
-      
-      {/* Remote image */}
-      <Image
-        src="https://example.com/image.jpg"
-        alt="Remote"
-        width={800}
-        height={600}
-        loading="lazy"
-      />
-    </div>
-  );
-}
-```
-
-**Features:**
-
-- Automatic optimization
-- Lazy loading
-- Responsive images
-- Prevents layout shift
-
-### 18. How do you add metadata and SEO in Next.js?
-
-**Pages Router:**
-```jsx
-import Head from 'next/head';
-
-export default function Home() {
-  return (
-    <>
-      <Head>
-        <title>My Page Title</title>
-        <meta name="description" content="Page description" />
-        <meta property="og:title" content="Page Title" />
-        <link rel="icon" href="/favicon.ico" />
-      </Head>
-      <main>Content</main>
-    </>
-  );
-}
-```
-
-**App Router:**
-```tsx
-// app/page.tsx
-import { Metadata } from 'next';
-
-export const metadata: Metadata = {
-  title: 'My Page Title',
-  description: 'Page description',
-  openGraph: {
-    title: 'Page Title',
-    description: 'Page description',
-  },
-};
-
-export default function Home() {
-  return <main>Content</main>;
-}
-```
-
-### 19. What is the _app.js file?
-
-`_app.js` is a custom App component that wraps all page components (Pages Router only).
-
-```jsx
-// pages/_app.js
-import '../styles/globals.css';
-
-export default function MyApp({ Component, pageProps }) {
-  return (
-    <>
-      <header>Global Header</header>
-      <Component {...pageProps} />
-      <footer>Global Footer</footer>
-    </>
-  );
-}
-```
-
-### 20. What is the _document.js file?
-
-`_document.js` customizes the HTML document structure (Pages Router only).
-
-```jsx
-// pages/_document.js
-import { Html, Head, Main, NextScript } from 'next/document';
-
-export default function Document() {
-  return (
-    <Html lang="en">
-      <Head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-      </Head>
-      <body>
-        <Main />
-        <NextScript />
-      </body>
-    </Html>
-  );
-}
-```
-
----
-
-## Advanced Level
-
-### 21. What are Server Components in Next.js 13+?
-
-Server Components render on the server by default in the App Router, reducing client-side JavaScript.
+| Server Components (default) | Client Components (`'use client'`) |
+|-----------------------------|------------------------------------|
+| Render on the server (build or request time) | Pre-rendered on the server, then hydrated in the browser |
+| Can be `async`, access DB/secrets directly | Cannot access server-only resources |
+| No hooks like `useState`, no event handlers, no browser APIs | Can use state, effects, events, browser APIs |
+| Their code is not sent to the browser | Their code is included in the JS bundle |
 
 ```tsx
-// app/page.tsx (Server Component by default)
-async function getData() {
-  const res = await fetch('https://api.example.com/data');
-  return res.json();
-}
-
-export default async function Page() {
-  const data = await getData();
-  
-  return <div>{data.title}</div>;
+// app/products/page.tsx (Server Component)
+export default async function ProductsPage() {
+  const products = await db.product.findMany();
+  return <ProductList products={products} />;
 }
 ```
-
-### 22. What are Client Components?
-
-Client Components use the "use client" directive for interactive features requiring browser APIs.
 
 ```tsx
 // components/Counter.tsx
 'use client';
-
 import { useState } from 'react';
 
 export default function Counter() {
   const [count, setCount] = useState(0);
-  
-  return (
-    <div>
-      <p>Count: {count}</p>
-      <button onClick={() => setCount(count + 1)}>Increment</button>
-    </div>
-  );
+  return <button onClick={() => setCount(count + 1)}>Count: {count}</button>;
 }
 ```
 
-### 23. What is the difference between Server and Client Components?
+### 14. How do Server and Client Components compose?
 
-| Server Components | Client Components |
-|------------------|------------------|
-| Default in App Router | Require "use client" |
-| Run on server | Run on client |
-| Can't use hooks/browser APIs | Can use hooks and browser APIs |
-| Can directly access backend | Need API calls |
-| Better performance | Interactive features |
-| No JavaScript sent to client | JavaScript sent to client |
-
-### 24. What are layouts in the App Router?
-
-Layouts are UI that wraps multiple pages and persists across navigation.
+- Server Components can import and render Client Components.
+- Client Components cannot import Server Components, but can receive them as `children` or other props, because the server renders them first.
+- Props passed from server to client must be serializable (no functions, class instances). Server Actions are the exception.
+- `'use client'` marks a boundary: everything imported by that file also becomes part of the client bundle.
+- Push `'use client'` as far down the tree as possible.
 
 ```tsx
-// app/layout.tsx (Root layout)
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+// ClientShell.tsx
+'use client';
+export default function ClientShell({ children }: { children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return <div>{open && children}</div>;
+}
+
+// page.tsx (Server Component)
+<ClientShell>
+  <ServerRenderedStats />  {/* stays a Server Component */}
+</ClientShell>
+```
+
+Use the `server-only` package to make the build fail if server code (for example DB access) is imported into a Client Component.
+
+### 15. What are layouts and templates in the App Router?
+
+Layouts wrap pages and child layouts. They do not re-render or lose state on navigation between children. A `template.tsx` is similar but creates a new instance on every navigation (useful for enter animations, resetting state, or per-page effects).
+
+```tsx
+// app/layout.tsx (root layout, must contain <html> and <body>)
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body>
-        <header>Global Header</header>
-        <main>{children}</main>
-        <footer>Global Footer</footer>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }
-
-// app/dashboard/layout.tsx (Nested layout)
-export default function DashboardLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return (
-    <div>
-      <aside>Dashboard Sidebar</aside>
-      <section>{children}</section>
-    </div>
-  );
-}
 ```
 
-### 25. What are loading and error states in App Router?
+### 16. How do loading, error and not-found states work?
 
-**Loading UI:**
 ```tsx
-// app/dashboard/loading.tsx
+// app/dashboard/loading.tsx - wraps page in <Suspense>
 export default function Loading() {
-  return <div>Loading dashboard...</div>;
+  return <p>Loading dashboard...</p>;
 }
 ```
 
-**Error UI:**
 ```tsx
-// app/dashboard/error.tsx
+// app/dashboard/error.tsx - must be a Client Component
 'use client';
-
 export default function Error({
   error,
   reset,
 }: {
-  error: Error;
+  error: Error & { digest?: string };
   reset: () => void;
 }) {
   return (
     <div>
-      <h2>Something went wrong!</h2>
-      <p>{error.message}</p>
+      <h2>Something went wrong</h2>
       <button onClick={reset}>Try again</button>
     </div>
   );
 }
 ```
 
-### 26. What is middleware in Next.js?
+```tsx
+// app/posts/[id]/page.tsx
+import { notFound } from 'next/navigation';
 
-Middleware runs before a request is completed, allowing you to modify responses.
-
-```ts
-// middleware.ts (root level)
-import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
-
-export function middleware(request: NextRequest) {
-  // Check authentication
-  const token = request.cookies.get('token');
-  
-  if (!token && request.nextUrl.pathname.startsWith('/dashboard')) {
-    return NextResponse.redirect(new URL('/login', request.url));
-  }
-  
-  // Add custom header
-  const response = NextResponse.next();
-  response.headers.set('x-custom-header', 'value');
-  
-  return response;
+export default async function Post({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const post = await getPost(id);
+  if (!post) notFound(); // renders the nearest not-found.tsx
+  return <h1>{post.title}</h1>;
 }
-
-export const config = {
-  matcher: ['/dashboard/:path*', '/api/:path*'],
-};
 ```
 
-### 27. What are Route Handlers in App Router?
+`error.tsx` does not catch errors in the layout of the same segment. Use the parent segment's `error.tsx` or `global-error.tsx` for those.
 
-Route Handlers are the App Router equivalent of API routes.
+### 17. How do you fetch data in the App Router?
+
+Fetch in async Server Components. Use `Promise.all` for independent requests to avoid waterfalls.
+
+```tsx
+export default async function Page() {
+  const [user, posts] = await Promise.all([getUser(), getPosts()]);
+  return <Profile user={user} posts={posts} />;
+}
+```
+
+Identical `fetch` GET requests in one render pass are memoized. For non-`fetch` data sources (ORM, SDK), wrap the function in `React.cache` to get the same de-duplication.
+
+```tsx
+import { cache } from 'react';
+export const getUser = cache(async (id: string) => db.user.findUnique({ where: { id } }));
+```
+
+In Client Components, fetch with a library such as SWR or TanStack Query, or pass the data down from a Server Component.
+
+### 18. What are Server Actions?
+
+Server Actions are async functions that run on the server and can be called from forms or Client Components. They are the recommended way to do mutations in the App Router.
+
+```tsx
+// app/actions.ts
+'use server';
+import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
+
+const schema = z.object({ title: z.string().min(1) });
+
+export async function createPost(prevState: unknown, formData: FormData) {
+  const session = await getSession();
+  if (!session) throw new Error('Unauthorized');
+
+  const parsed = schema.safeParse({ title: formData.get('title') });
+  if (!parsed.success) return { error: 'Title is required' };
+
+  await db.post.create({ data: { title: parsed.data.title, authorId: session.userId } });
+  revalidatePath('/posts');
+  return { error: null };
+}
+```
+
+```tsx
+// app/new-post/form.tsx
+'use client';
+import { useActionState } from 'react';
+import { createPost } from '../actions';
+
+export function NewPostForm() {
+  const [state, action, pending] = useActionState(createPost, { error: null });
+  return (
+    <form action={action}>
+      <input name="title" />
+      <button disabled={pending}>{pending ? 'Saving...' : 'Save'}</button>
+      {state.error && <p>{state.error}</p>}
+    </form>
+  );
+}
+```
+
+**Security:** Every Server Action is a public HTTP POST endpoint. Always authenticate, authorize and validate input inside the action. Do not rely on the UI hiding the form.
+
+### 19. What are `useActionState`, `useFormStatus` and `useOptimistic`?
+
+- `useActionState(action, initialState)`: tracks the result and pending state of a form action.
+- `useFormStatus()`: gives a child component of a `<form>` the pending status of that form.
+- `useOptimistic(state, updateFn)`: shows an expected result immediately while the action runs, then reconciles with the real state.
+
+```tsx
+'use client';
+const [optimisticTodos, addOptimistic] = useOptimistic(
+  todos,
+  (state, newTodo: string) => [...state, { id: 'tmp', title: newTodo, pending: true }],
+);
+```
+
+### 20. How do you create Route Handlers (API endpoints)?
 
 ```ts
 // app/api/users/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 
 export async function GET(request: NextRequest) {
-  const searchParams = request.nextUrl.searchParams;
-  const query = searchParams.get('query');
-  
-  const users = await fetchUsers(query);
-  return NextResponse.json(users);
+  const q = request.nextUrl.searchParams.get('q');
+  return NextResponse.json(await findUsers(q));
 }
 
 export async function POST(request: NextRequest) {
   const body = await request.json();
-  const user = await createUser(body);
-  
-  return NextResponse.json(user, { status: 201 });
-}
-
-// Dynamic route: app/api/users/[id]/route.ts
-export async function GET(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
-  const user = await fetchUser(params.id);
-  return NextResponse.json(user);
+  return NextResponse.json(await createUser(body), { status: 201 });
 }
 ```
 
-### 28. How do you implement authentication in Next.js?
+```ts
+// app/api/users/[id]/route.ts
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params;
+  return Response.json(await getUser(id));
+}
+```
+
+A `route.ts` cannot live in the same folder as a `page.tsx`. For mutations triggered by your own UI, prefer Server Actions. Use Route Handlers for webhooks, third-party consumers, mobile clients, and file or streaming responses.
+
+**Pages Router equivalent:** `pages/api/hello.js` exports `handler(req, res)`.
+
+### 21. What is the Image component?
+
+`next/image` serves resized, modern-format (WebP/AVIF) images, lazy loads by default and reserves space to avoid layout shift.
 
 ```tsx
-// Using middleware for protected routes
-// middleware.ts
+import Image from 'next/image';
+
+<Image
+  src="/hero.jpg"
+  alt="Hero"
+  width={1200}
+  height={600}
+  sizes="(max-width: 768px) 100vw, 50vw"
+  placeholder="blur"
+  priority   // for the LCP image (Next.js 16 introduces `preload` and deprecates `priority`)
+/>
+```
+
+Remote images must be allowed in `next.config.ts` with `images.remotePatterns` (the older `images.domains` is deprecated):
+
+```ts
+const config: NextConfig = {
+  images: {
+    remotePatterns: [{ protocol: 'https', hostname: 'cdn.example.com', pathname: '/images/**' }],
+  },
+};
+```
+
+Use `fill` with a positioned parent when dimensions are unknown.
+
+### 22. How do you add metadata and SEO in the App Router?
+
+```tsx
+// Static
+export const metadata: Metadata = {
+  title: 'My Site',
+  description: 'Description',
+  openGraph: { title: 'My Site', images: ['/og.png'] },
+};
+```
+
+```tsx
+// Dynamic
+export async function generateMetadata(
+  { params }: { params: Promise<{ slug: string }> },
+): Promise<Metadata> {
+  const { slug } = await params;
+  const post = await getPost(slug);
+  return { title: post.title, description: post.excerpt };
+}
+```
+
+Also available: `sitemap.ts`, `robots.ts`, `opengraph-image.tsx`, `manifest.ts`, and `title.template` for consistent titles. The Pages Router uses `next/head`.
+
+### 23. How do you optimize fonts and third-party scripts?
+
+```tsx
+// next/font downloads fonts at build time and self-hosts them (no layout shift, no external request)
+import { Inter } from 'next/font/google';
+const inter = Inter({ subsets: ['latin'], display: 'swap' });
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={inter.className}>
+      <body>{children}</body>
+    </html>
+  );
+}
+```
+
+```tsx
+import Script from 'next/script';
+<Script src="https://example.com/analytics.js" strategy="afterInteractive" />
+```
+
+Script strategies: `beforeInteractive`, `afterInteractive` (default), `lazyOnload`, `worker` (experimental).
+
+### 24. What are the environment variable rules?
+
+- `.env`, `.env.local`, `.env.development`, `.env.production` are loaded automatically. `.env*.local` should be git-ignored.
+- Variables are available only on the server unless prefixed with `NEXT_PUBLIC_`.
+- `NEXT_PUBLIC_*` values are inlined into the JS bundle at **build time**, so changing them requires a rebuild.
+- Never put secrets in `NEXT_PUBLIC_` variables.
+
+### 25. What is `next.config` and what can you configure?
+
+```ts
+// next.config.ts
+import type { NextConfig } from 'next';
+
+const config: NextConfig = {
+  images: {
+    remotePatterns: [{ protocol: 'https', hostname: 'cdn.example.com' }],
+  },
+  async redirects() {
+    return [{ source: '/old', destination: '/new', permanent: true }];
+  },
+  async rewrites() {
+    return [{ source: '/api/:path*', destination: 'https://api.example.com/:path*' }];
+  },
+  async headers() {
+    return [{ source: '/:path*', headers: [{ key: 'X-Frame-Options', value: 'DENY' }] }];
+  },
+  output: 'standalone',   // minimal server bundle for Docker
+  cacheComponents: true,  // Next.js 16: opt in to Cache Components
+};
+
+export default config;
+```
+
+---
+
+## Advanced Level
+
+### 26. What are the rendering strategies in Next.js?
+
+| Strategy | When HTML is produced | Typical use |
+|----------|----------------------|-------------|
+| **SSG** (static) | Build time | Marketing pages, docs |
+| **ISR** | Build time, regenerated in background after a revalidate period or on demand | Blogs, catalogs |
+| **SSR** (dynamic) | Every request | Personalized or real-time pages |
+| **CSR** | In the browser | Highly interactive widgets, dashboards behind auth |
+| **Streaming** | Progressively, as Suspense boundaries resolve | Slow data on part of the page |
+| **PPR / Cache Components** | Static shell prerendered, dynamic parts streamed in | Mixed static and personalized pages |
+
+In the App Router, a route is static unless it uses a **dynamic API** (`cookies()`, `headers()`, `searchParams`, `connection()`) or uncached data under a dynamic configuration. In Next.js 15+, these APIs are asynchronous.
+
+```tsx
+import { cookies } from 'next/headers';
+
+export default async function Page() {
+  const theme = (await cookies()).get('theme')?.value; // makes the route dynamic
+  return <p>Theme: {theme}</p>;
+}
+```
+
+Route segment options: `export const dynamic = 'force-dynamic' | 'force-static'`, `export const revalidate = 60`. With Cache Components enabled, these legacy options are replaced by `"use cache"` and Suspense.
+
+### 27. How does caching work in Next.js?
+
+Next.js has multiple layers:
+
+| Layer | Where | What it caches | Duration |
+|-------|-------|----------------|----------|
+| Request memoization | Server | Identical `fetch`/`React.cache` calls in one render | One request |
+| Data Cache | Server | Results of `fetch` (when opted in) | Persistent until revalidated |
+| Full Route Cache | Server | HTML and RSC payload of static routes | Until revalidated or redeployed |
+| Router Cache | Client | RSC payloads of visited/prefetched routes | Session, with time limits |
+
+**Defaults changed in Next.js 15:** `fetch` requests and GET Route Handlers are **not** cached by default. In Next.js 14 they were. Opt in per request:
+
+```tsx
+await fetch(url, { cache: 'force-cache' });
+await fetch(url, { next: { revalidate: 3600, tags: ['products'] } });
+await fetch(url, { cache: 'no-store' });
+```
+
+**On-demand revalidation:**
+
+```ts
+'use server';
+import { revalidatePath, revalidateTag } from 'next/cache';
+
+revalidatePath('/products');
+revalidateTag('products', 'max'); // Next.js 16 takes a cache-life profile as second argument
+```
+
+For non-`fetch` data, Next.js 14/15 used `unstable_cache`. Next.js 16 replaces it with `"use cache"` (see next question).
+
+### 28. What are Cache Components and the `"use cache"` directive?
+
+Cache Components (Next.js 16, enabled with `cacheComponents: true`) make caching **explicit and opt-in**. Code is dynamic by default, and you mark what to cache with `"use cache"` on a file, component or function. This builds on Partial Prerendering: a static shell is sent immediately, and dynamic parts stream in behind Suspense.
+
+```tsx
+import { cacheLife, cacheTag } from 'next/cache';
+
+async function getProducts() {
+  'use cache';
+  cacheLife('hours');
+  cacheTag('products');
+  return db.product.findMany();
+}
+
+export default async function Page() {
+  return (
+    <>
+      <h1>Products</h1>                      {/* static shell */}
+      <ProductList data={await getProducts()} />   {/* cached */}
+      <Suspense fallback={<p>Loading cart...</p>}>
+        <Cart />                             {/* dynamic, streamed */}
+      </Suspense>
+    </>
+  );
+}
+```
+
+Related APIs: `cacheLife()` (duration profiles), `cacheTag()` (tag for invalidation), `revalidateTag()`, and `updateTag()` (in Server Actions, for read-your-own-writes behavior), `refresh()`. Variants include `'use cache: remote'` and `'use cache: private'`. Cached functions cannot read `cookies()` or `headers()` directly. Read them outside and pass values as arguments.
+
+### 29. What is streaming and how does Suspense work in Next.js?
+
+Streaming sends HTML in chunks so users see the page shell before slow data is ready. `loading.tsx` wraps a segment in Suspense automatically. For finer control, wrap individual components.
+
+```tsx
+export default function Page() {
+  return (
+    <>
+      <Header />
+      <Suspense fallback={<Skeleton />}>
+        <SlowRecommendations />   {/* async Server Component */}
+      </Suspense>
+    </>
+  );
+}
+```
+
+Benefits: faster Time to First Byte and First Contentful Paint, independent loading states, and better Core Web Vitals. Search engines still receive complete HTML.
+
+### 30. What is `generateStaticParams`?
+
+It replaces `getStaticPaths` in the App Router. It returns the dynamic segment values to pre-render at build time.
+
+```tsx
+export async function generateStaticParams() {
+  const posts = await getPosts();
+  return posts.map((p) => ({ slug: p.slug }));
+}
+
+export const dynamicParams = true; // false = 404 for unlisted params
+```
+
+### 31. What are the Pages Router data-fetching methods?
+
+These are legacy but still asked about.
+
+```jsx
+// getStaticProps: build time (+ ISR with revalidate)
+export async function getStaticProps() {
+  const posts = await fetchPosts();
+  return { props: { posts }, revalidate: 60 };
+}
+
+// getServerSideProps: every request
+export async function getServerSideProps({ req, query }) {
+  const user = await getUser(req);
+  return { props: { user } };
+}
+
+// getStaticPaths: which dynamic paths to pre-render
+export async function getStaticPaths() {
+  return { paths: [{ params: { id: '1' } }], fallback: 'blocking' };
+}
+```
+
+**`fallback` options:**
+- `false`: unknown paths return 404
+- `true`: serve a fallback shell, generate in the background
+- `'blocking'`: server-render on the first request, then cache
+
+### 32. What is Incremental Static Regeneration (ISR)?
+
+ISR updates static pages after build without a full rebuild. It uses stale-while-revalidate: the stale page is served while a fresh one is generated in the background.
+
+- **Time-based:** `revalidate: 60` (Pages Router) or `fetch(..., { next: { revalidate: 60 } })`, `export const revalidate = 60` (App Router).
+- **On-demand:** `revalidatePath()`, `revalidateTag()`, or `res.revalidate()` in the Pages Router.
+
+### 33. What is Proxy (formerly Middleware)?
+
+In Next.js 16, `middleware.ts` was renamed to **`proxy.ts`** and exports a `proxy` function. It runs before a request completes, on the Node.js runtime. Use it for redirects, rewrites, header changes, geolocation or locale routing, and A/B tests. The old `middleware.ts` still works in Next.js 15 (and the Edge runtime remains available through `middleware`).
+
+```ts
+// proxy.ts
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-export function middleware(request: NextRequest) {
-  const token = request.cookies.get('auth-token');
-  
-  if (!token) {
+export function proxy(request: NextRequest) {
+  if (!request.cookies.has('session') && request.nextUrl.pathname.startsWith('/dashboard')) {
     return NextResponse.redirect(new URL('/login', request.url));
   }
-  
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ['/dashboard/:path*', '/profile/:path*'],
-};
-
-// Login API route
-// app/api/auth/login/route.ts
-import { NextResponse } from 'next/server';
-
-export async function POST(request: Request) {
-  const { email, password } = await request.json();
-  
-  // Verify credentials
-  const token = await authenticateUser(email, password);
-  
-  const response = NextResponse.json({ success: true });
-  response.cookies.set('auth-token', token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'strict',
-    maxAge: 60 * 60 * 24 * 7, // 1 week
-  });
-  
-  return response;
-}
-```
-
-### 29. What is next.config.js and what can you configure?
-
-`next.config.js` is the configuration file for customizing Next.js behavior.
-
-```js
-// next.config.js
-module.exports = {
-  // Environment variables
-  env: {
-    CUSTOM_KEY: 'value',
-  },
-  
-  // Image domains
-  images: {
-    domains: ['example.com', 'cdn.example.com'],
-    formats: ['image/avif', 'image/webp'],
-  },
-  
-  // Redirects
-  async redirects() {
-    return [
-      {
-        source: '/old-path',
-        destination: '/new-path',
-        permanent: true,
-      },
-    ];
-  },
-  
-  // Rewrites
-  async rewrites() {
-    return [
-      {
-        source: '/api/:path*',
-        destination: 'https://api.example.com/:path*',
-      },
-    ];
-  },
-  
-  // Headers
-  async headers() {
-    return [
-      {
-        source: '/:path*',
-        headers: [
-          {
-            key: 'X-Custom-Header',
-            value: 'custom-value',
-          },
-        ],
-      },
-    ];
-  },
-  
-  // Webpack customization
-  webpack: (config, { isServer }) => {
-    // Modify webpack config
-    return config;
-  },
-  
-  // Experimental features
-  experimental: {
-    appDir: true,
-  },
+  matcher: ['/dashboard/:path*'],
 };
 ```
 
-### 30. How do you implement caching strategies in Next.js?
+It is meant for lightweight, optimistic checks. It should not be your only authorization layer (see the authentication question).
 
-```tsx
-// Static caching (getStaticProps with revalidate)
-export async function getStaticProps() {
-  return {
-    props: { data },
-    revalidate: 60, // Revalidate every 60 seconds
-  };
-}
+### 34. How do you implement authentication and authorization?
 
-// Route Handler caching (App Router)
-// app/api/data/route.ts
-export const revalidate = 3600; // Revalidate every hour
+Recommended layers:
 
-export async function GET() {
-  const data = await fetchData();
-  return Response.json(data);
-}
+1. **Authenticate** with a proven library (Auth.js, Clerk, Better Auth, or a framework-agnostic session library). Store the session in an `httpOnly`, `secure`, `sameSite` cookie, signed or encrypted.
+2. **Optimistic check in `proxy.ts`:** redirect users without a session cookie. This is fast but only checks for presence.
+3. **Real check close to the data:** build a Data Access Layer that verifies the session and permissions every time data is read or mutated. Call it from Server Components, Route Handlers and Server Actions.
+4. **Never rely on layouts for protection.** Layouts do not re-render on navigation, so a check there can be skipped.
 
-// Dynamic caching with fetch
-async function getData() {
-  const res = await fetch('https://api.example.com/data', {
-    next: { revalidate: 3600 }, // Cache for 1 hour
-  });
-  return res.json();
-}
+```ts
+// lib/dal.ts
+import 'server-only';
+import { cache } from 'react';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 
-// No caching
-async function getData() {
-  const res = await fetch('https://api.example.com/data', {
-    cache: 'no-store', // Always fetch fresh data
-  });
-  return res.json();
+export const verifySession = cache(async () => {
+  const token = (await cookies()).get('session')?.value;
+  const session = token ? await decrypt(token) : null;
+  if (!session) redirect('/login');
+  return session;
+});
+
+export async function getOrders() {
+  const { userId } = await verifySession();
+  return db.order.findMany({ where: { userId } });
 }
 ```
 
-### 31. What are Parallel Routes in Next.js?
+Middleware-only auth is risky. The 2025 vulnerability CVE-2025-29927 allowed bypassing middleware with a crafted header on unpatched versions, which shows why authorization has to exist near the data.
 
-Parallel Routes allow rendering multiple pages simultaneously in the same layout.
+### 35. What are Parallel Routes?
+
+Parallel Routes render several pages in the same layout using named **slots** (`@slot` folders). Each slot has its own loading and error states.
 
 ```
 app/
 ├── layout.tsx
-├── @team/
-│   └── page.tsx
+├── page.tsx
 ├── @analytics/
-│   └── page.tsx
-└── page.tsx
+│   ├── page.tsx
+│   └── default.tsx
+└── @team/
+    ├── page.tsx
+    └── default.tsx
 ```
 
 ```tsx
-// app/layout.tsx
 export default function Layout({
   children,
   team,
@@ -809,326 +765,269 @@ export default function Layout({
   analytics: React.ReactNode;
 }) {
   return (
-    <div>
+    <>
       {children}
-      <div className="grid">
-        {team}
-        {analytics}
-      </div>
-    </div>
+      {team}
+      {analytics}
+    </>
   );
 }
 ```
 
-### 32. What are Intercepting Routes?
+Slots do not affect the URL. On a hard navigation (page refresh) Next.js cannot recover the active state of a slot that does not match the URL, so each slot needs a **`default.tsx`** fallback (required in Next.js 16, otherwise the build fails).
 
-Intercepting Routes allow loading a route within the current layout while keeping the URL.
+### 36. What are Intercepting Routes?
+
+Intercepting Routes load another route inside the current layout, for example showing a photo in a modal while keeping the underlying page, and render the full page on refresh or direct link. The conventions match **route segments**, not folders:
+
+| Convention | Matches |
+|-----------|---------|
+| `(.)` | Same level |
+| `(..)` | One level up |
+| `(..)(..)` | Two levels up |
+| `(...)` | From the app root |
+
+A common modal pattern combines interception with a parallel route:
 
 ```
 app/
-├── feed/
-│   └── page.tsx
-├── (..)photo/
-│   └── [id]/
-│       └── page.tsx
-└── photo/
-    └── [id]/
-        └── page.tsx
+├── layout.tsx             (renders {children} and {modal})
+├── @modal/
+│   ├── default.tsx        (returns null)
+│   └── (.)photo/[id]/page.tsx   (modal version)
+├── feed/page.tsx
+└── photo/[id]/page.tsx    (full-page version)
 ```
 
-### 33. How do you optimize performance in Next.js?
+### 37. How does hydration work and what causes hydration errors?
 
-- Use Image component for automatic optimization
-- Implement code splitting with dynamic imports
-- Use ISR for static content that changes
-- Leverage Server Components to reduce client JavaScript
-- Implement lazy loading
-- Use next/font for font optimization
-- Enable compression
-- Use CDN for static assets
-- Implement proper caching strategies
-- Minimize client-side JavaScript
-- Use React Server Components
-- Implement proper error boundaries
+The server sends HTML for fast display. React then attaches event handlers in the browser ("hydrates") using the same component tree. A hydration error appears when the server HTML and the first client render differ.
 
-### 34. What is the difference between static and dynamic rendering?
+Common causes:
+- `Date.now()`, `Math.random()`, or locale-dependent formatting during render
+- Reading `window`, `localStorage` in render
+- Invalid HTML nesting (`<p>` inside `<p>`, `<div>` inside `<p>`)
+- Browser extensions modifying the DOM
 
-- **Static Rendering**: Pages generated at build time (getStaticProps, default Server Components)
-- **Dynamic Rendering**: Pages generated on each request (getServerSideProps, dynamic functions)
+Fixes: compute browser-only values in `useEffect`, use `suppressHydrationWarning` for known harmless differences (timestamps), or load a component only on the client with `next/dynamic` and `ssr: false` (from a Client Component).
+
+### 38. How do you reduce JavaScript and improve performance?
+
+- Keep components as Server Components. Move `'use client'` to small leaf components.
+- Use `next/dynamic` or `React.lazy` for heavy, rarely used components.
+- Use `next/image`, `next/font`, and `next/script` with the right strategy.
+- Stream slow data with Suspense. Fetch in parallel.
+- Cache with `"use cache"` or `revalidate` where content permits.
+- Analyze bundles with `@next/bundle-analyzer`, or Turbopack's analyzer.
+- Avoid large client-side libraries. Prefer server-side processing.
+- Measure Core Web Vitals (LCP, INP, CLS) with Lighthouse, `useReportWebVitals`, or real-user monitoring.
+- Consider the React Compiler to cut manual memoization.
+
+### 39. What are the Edge and Node.js runtimes?
+
+| Node.js runtime | Edge runtime |
+|-----------------|--------------|
+| Full Node APIs, most npm packages | Subset of Web APIs, small bundle |
+| Default for pages and Route Handlers | Opt in with `export const runtime = 'edge'` |
+| Higher cold start | Lower latency, runs close to the user |
+
+Next.js 16's `proxy.ts` runs on the Node.js runtime. Choose Edge only when you need the lowest latency and do not need Node-specific libraries (many database drivers need Node).
+
+### 40. How do you handle forms and validation end to end?
+
+Combine a `<form action={serverAction}>`, server-side validation (Zod), `useActionState` for returning field errors, and `revalidatePath`/`updateTag` after success. Add client validation only as a UX improvement. Progressive enhancement means the form works without JavaScript because it posts to the Server Action.
+
+### 41. How do you test a Next.js application?
+
+- **Unit/component:** Jest or Vitest with React Testing Library. `async` Server Components are not yet supported by these tools, so test their logic separately or cover them with end-to-end tests.
+- **End-to-end:** Playwright or Cypress against `next build && next start`.
+- **Mocking:** MSW for network calls. Mock `next/navigation` and `next/headers` in unit tests.
+- **Type safety and linting:** `tsc --noEmit`, ESLint (`next lint` was removed in Next.js 16, run ESLint directly).
+
+---
+
+## Production and Operations
+
+### 42. How do you deploy a Next.js app?
+
+- **Vercel:** zero-config, supports all features (ISR, PPR, image optimization, edge).
+- **Node server:** `next build` then `next start`.
+- **Docker / self-hosting:** set `output: 'standalone'` for a minimal server bundle.
+- **Static export:** `output: 'export'` produces plain HTML/CSS/JS but disables server features (Server Actions, dynamic Route Handlers, ISR, default image optimization).
+- **Adapters / other platforms:** AWS (Amplify, OpenNext), Cloudflare, Netlify.
+
+```dockerfile
+FROM node:22-alpine AS builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM node:22-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
+COPY --from=builder /app/public ./public
+EXPOSE 3000
+CMD ["node", "server.js"]
+```
+
+When self-hosting multiple instances, configure a shared cache handler so ISR and `"use cache"` data stay consistent.
+
+### 43. How do you secure a Next.js application?
+
+- Validate and authorize inside every Server Action and Route Handler (they are public endpoints).
+- Keep secrets in server-only env variables. Use the `server-only` package.
+- Do not pass full DB records to Client Components. Pass only the fields needed (props are visible in the RSC payload).
+- Set security headers (CSP, `X-Frame-Options`, `Strict-Transport-Security`) via `headers()` in config or `proxy.ts`. Use nonces for strict CSP.
+- Server Actions compare the `Origin` and `Host` headers as CSRF protection. Configure `serverActions.allowedOrigins` if behind a proxy.
+- Keep Next.js and React updated. Security patches are released regularly.
+- Use cookies with `httpOnly`, `secure`, and `sameSite`.
+
+### 44. How do you implement internationalization (i18n)?
+
+The App Router has no built-in i18n routing (the Pages Router did). Common approach: a `[locale]` dynamic segment, locale detection and redirect in `proxy.ts` (from the `Accept-Language` header or a cookie), and a library such as `next-intl` or `react-intl` for messages, formatting and plurals. Use `generateStaticParams` to pre-render each locale, and `hreflang` alternates in metadata.
+
+### 45. How do you add observability?
+
+- `instrumentation.ts` with a `register()` function runs once on server start. Use it to initialize OpenTelemetry, Sentry or Datadog.
+- Next.js emits OpenTelemetry spans for rendering and fetches.
+- `onRequestError` in `instrumentation.ts` reports server errors.
+- `useReportWebVitals` collects Core Web Vitals from the client.
+
+### 46. How do you migrate from the Pages Router to the App Router?
+
+Both routers work together, so migrate incrementally:
+
+1. Upgrade Next.js and React. Create `app/layout.tsx` (replaces `_app` and `_document`).
+2. Move pages one at a time. A route cannot exist in both routers.
+3. Replace `getStaticProps`/`getServerSideProps` with async Server Components and cache settings.
+4. Replace `next/head` with the Metadata API, and `next/router` with `next/navigation`.
+5. Convert `pages/api` to Route Handlers or Server Actions.
+6. Add `'use client'` to components that use hooks or browser APIs. Move context providers into a Client Component wrapper.
+7. Run the official codemods: `npx @next/codemod@latest`.
+
+### 47. What changed in Next.js 15 and 16?
+
+**Next.js 15**
+- `params`, `searchParams`, `cookies()`, `headers()` became asynchronous.
+- `fetch` and GET Route Handlers are no longer cached by default.
+- React 19 support, `after()` API, `next.config.ts`, Turbopack dev stable.
+- Improved Server Actions security (unguessable IDs, unused actions removed).
+
+**Next.js 16**
+- Turbopack is the default bundler for dev and build.
+- Cache Components and `"use cache"`. New `updateTag()` and `refresh()`. `revalidateTag()` takes a cache-life profile.
+- `middleware.ts` renamed to `proxy.ts`.
+- Synchronous access to request APIs removed (fully async).
+- Parallel route slots require `default.tsx`.
+- React 19.2 features (View Transitions, `useEffectEvent`), React Compiler support.
+- Removed: AMP support, `next lint` and Node.js 18 support. `images.domains` stays deprecated in favor of `remotePatterns`.
+
+---
+
+## Scenario-Based Questions
+
+### 48. A page you expected to be static is rendering dynamically. How do you debug it?
+
+1. Run `next build` and read the route table. `○` means static, `ƒ` means dynamic (and `◐` partial prerender).
+2. Search the route and its layouts for dynamic APIs: `cookies()`, `headers()`, `searchParams`, `connection()`, `draftMode()`.
+3. Check for `cache: 'no-store'`, `revalidate = 0`, or `dynamic = 'force-dynamic'`.
+4. If a deep component needs request data, wrap it in `<Suspense>` so the rest of the page stays static (PPR / Cache Components).
+5. Check third-party libraries that read headers or cookies internally.
+
+### 49. Build a protected dashboard with login
+
+- `app/login/page.tsx` with a form bound to a Server Action that validates credentials, creates a session and sets an `httpOnly` cookie.
+- `proxy.ts` redirects requests without a session cookie from `/dashboard/*` to `/login`.
+- A `verifySession()` helper in a Data Access Layer is called by every dashboard Server Component and Server Action.
+- Role checks happen in the data layer, not only the UI.
+- `app/dashboard/loading.tsx` and `error.tsx` provide loading and error UI.
+- Log out through a Server Action that deletes the cookie and redirects.
+
+### 50. The LCP on a product page is slow. What do you do?
+
+1. Identify the LCP element (usually the hero image) with Lighthouse or Chrome DevTools.
+2. Use `next/image` with correct `sizes`, and `preload`/`priority` for that image only.
+3. Serve it in AVIF/WebP from a CDN. Avoid large unoptimized originals.
+4. Remove render-blocking client JS. Convert components to Server Components where possible.
+5. Stream non-critical sections (reviews, recommendations) behind Suspense.
+6. Cache the product data (`"use cache"` with `cacheTag`, or ISR) so the HTML comes from the CDN.
+7. Self-host fonts with `next/font` and load third-party scripts with `afterInteractive` or `lazyOnload`.
+8. Verify with real-user data, not only lab tests.
+
+### 51. Design caching and revalidation for an e-commerce catalog
+
+- Product listing and detail pages: cache with `"use cache"`, `cacheLife('hours')` and `cacheTag('products')`, `cacheTag(`product-${id}`)`.
+- Pre-render popular products with `generateStaticParams`. Others render on first request.
+- When an admin edits a product, the Server Action calls `updateTag(`product-${id}`)` (immediate, read-your-writes) and `revalidateTag('products', 'max')` for listing pages.
+- Price and stock that must be fresh stay dynamic inside `<Suspense>` so the static shell still loads fast.
+- Cart and user data are dynamic, read from cookies outside cached functions.
+- A webhook Route Handler from the inventory system triggers revalidation.
+
+### 52. Implement search with debounce and URL state
 
 ```tsx
-// Force dynamic rendering
-export const dynamic = 'force-dynamic';
+// app/products/search.tsx
+'use client';
+import { useRouter, usePathname, useSearchParams } from 'next/navigation';
+import { useDebouncedCallback } from 'use-debounce';
 
-// Force static rendering
-export const dynamic = 'force-static';
+export function Search() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const onChange = useDebouncedCallback((term: string) => {
+    const params = new URLSearchParams(searchParams);
+    term ? params.set('q', term) : params.delete('q');
+    router.replace(`${pathname}?${params.toString()}`);
+  }, 300);
+
+  return <input defaultValue={searchParams.get('q') ?? ''} onChange={(e) => onChange(e.target.value)} />;
+}
 ```
-
-### 35. What are the design patterns used in Next.js?
-
-Next.js uses several design patterns to build scalable and maintainable full-stack applications.
-
-**1. Server Components Pattern:**
-
-**Definition:** Server Components render on the server by default, reducing client-side JavaScript bundle size. They can directly access databases and APIs without exposing API routes, improving security and performance.
-
-**Benefits:** Reduced bundle size, better security, faster initial load, direct database access.
 
 ```tsx
 // app/products/page.tsx (Server Component)
-async function getProducts() {
-  const res = await db.query('SELECT * FROM products');
-  return res.rows;
-}
-
-export default async function ProductsPage() {
-  const products = await getProducts(); // Direct DB access
-  
-  return (
-    <div>
-      {products.map(product => (
-        <div key={product.id}>{product.name}</div>
-      ))}
-    </div>
-  );
-}
-```
-
-**2. Client Component Pattern:**
-
-**Definition:** Components marked with "use client" directive that run in the browser. Used for interactive features requiring browser APIs, event handlers, or React hooks.
-
-**Benefits:** Browser API access, interactivity, hooks support, real-time updates.
-
-```tsx
-// components/Counter.tsx
-'use client';
-
-import { useState } from 'react';
-
-export default function Counter() {
-  const [count, setCount] = useState(0);
-  
-  return (
-    <div>
-      <p>Count: {count}</p>
-      <button onClick={() => setCount(count + 1)}>Increment</button>
-    </div>
-  );
-}
-```
-
-**3. Layout Pattern:**
-
-**Definition:** Layouts are shared UI components that wrap pages and persist across navigation. They enable code reuse for common UI elements like headers, footers, and sidebars.
-
-**Benefits:** Code reuse, consistent UI, better performance (layouts don't re-render), nested layouts support.
-
-```tsx
-// app/layout.tsx (Root layout)
-export default function RootLayout({ children }) {
-  return (
-    <html>
-      <body>
-        <header>Global Header</header>
-        <main>{children}</main>
-        <footer>Global Footer</footer>
-      </body>
-    </html>
-  );
-}
-
-// app/dashboard/layout.tsx (Nested layout)
-export default function DashboardLayout({ children }) {
-  return (
-    <div>
-      <aside>Dashboard Sidebar</aside>
-      <section>{children}</section>
-    </div>
-  );
-}
-```
-
-**4. Route Handler Pattern (API Routes):**
-
-**Definition:** Route handlers provide backend API functionality within Next.js applications. They handle HTTP methods (GET, POST, etc.) and can perform server-side operations like database queries, authentication, and file operations.
-
-**Benefits:** Full-stack in one framework, type-safe APIs, no separate backend needed, easy deployment.
-
-```ts
-// app/api/users/route.ts
-import { NextResponse } from 'next/server';
-
-export async function GET() {
-  const users = await db.query('SELECT * FROM users');
-  return NextResponse.json(users);
-}
-
-export async function POST(request: Request) {
-  const body = await request.json();
-  const user = await createUser(body);
-  return NextResponse.json(user, { status: 201 });
-}
-```
-
-**5. Middleware Pattern:**
-
-**Definition:** Middleware runs before a request is completed, allowing you to modify requests/responses, implement authentication, redirects, and add custom headers at the edge.
-
-**Benefits:** Edge execution, request modification, authentication, performance optimization, A/B testing.
-
-```ts
-// middleware.ts
-import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
-
-export function middleware(request: NextRequest) {
-  // Authentication check
-  const token = request.cookies.get('token');
-  
-  if (!token && request.nextUrl.pathname.startsWith('/dashboard')) {
-    return NextResponse.redirect(new URL('/login', request.url));
-  }
-  
-  // Add custom header
-  const response = NextResponse.next();
-  response.headers.set('x-custom-header', 'value');
-  return response;
-}
-```
-
-**6. Static Site Generation (SSG) Pattern:**
-
-**Definition:** Pages are pre-rendered at build time, generating static HTML files. This pattern is ideal for content that doesn't change frequently, providing fast page loads and excellent SEO.
-
-**Benefits:** Fastest performance, great SEO, CDN-friendly, cost-effective hosting.
-
-```jsx
-// pages/blog.js
-export async function getStaticProps() {
-  const posts = await fetchPosts();
-  
-  return {
-    props: { posts },
-    revalidate: 3600, // ISR: Regenerate every hour
-  };
-}
-
-export default function Blog({ posts }) {
-  return <div>{/* Render posts */}</div>;
-}
-```
-
-**7. Server-Side Rendering (SSR) Pattern:**
-
-**Definition:** Pages are rendered on the server for each request, providing fresh data on every page load. Ideal for dynamic content that changes frequently or user-specific data.
-
-**Benefits:** Fresh data, SEO-friendly, personalized content, secure server-side operations.
-
-```jsx
-// pages/profile.js
-export async function getServerSideProps(context) {
-  const user = await getUser(context.req);
-  
-  return {
-    props: { user },
-  };
-}
-
-export default function Profile({ user }) {
-  return <div>Welcome, {user.name}</div>;
-}
-```
-
-**8. Incremental Static Regeneration (ISR) Pattern:**
-
-**Definition:** Combines static generation with dynamic updates. Pages are generated at build time but can be regenerated in the background after a specified time interval, keeping content fresh while maintaining performance.
-
-**Benefits:** Best of both worlds (static + dynamic), automatic updates, scalable, cost-effective.
-
-```jsx
-export async function getStaticProps() {
-  const data = await fetchData();
-  
-  return {
-    props: { data },
-    revalidate: 60, // Regenerate every 60 seconds
-  };
-}
-```
-
-**9. Parallel Routes Pattern:**
-
-**Definition:** Allows rendering multiple pages simultaneously in the same layout using slots. Each slot can have its own loading and error states, enabling complex dashboard layouts.
-
-**Benefits:** Independent loading states, flexible layouts, better UX, modular design.
-
-```tsx
-// app/layout.tsx
-export default function Layout({
-  children,
-  team,
-  analytics,
+export default async function Page({
+  searchParams,
 }: {
-  children: React.ReactNode;
-  team: React.ReactNode;
-  analytics: React.ReactNode;
+  searchParams: Promise<{ q?: string }>;
 }) {
-  return (
-    <div>
-      {children}
-      <div className="grid">
-        {team}
-        {analytics}
-      </div>
-    </div>
-  );
+  const { q } = await searchParams;
+  const products = await searchProducts(q ?? '');
+  return <ProductList products={products} />;
 }
 ```
 
-**10. Intercepting Routes Pattern:**
+The URL is the source of truth, so results are shareable, bookmarkable and server-rendered. Wrap the component using `useSearchParams` in `<Suspense>` for static routes.
 
-**Definition:** Allows loading a route within the current layout while maintaining the URL. Used for modals, sidebars, and other overlay UI that should appear without changing the URL.
+### 53. How would you implement infinite scroll?
 
-**Benefits:** Modal-like UI, better UX, no URL changes, smooth transitions.
+Render the first page on the server. A Client Component holds the loaded items, uses an `IntersectionObserver` sentinel, and calls a Server Action (or Route Handler) that returns the next page by cursor. Prefer cursor pagination over offset for stable results. Alternatively use TanStack Query's `useInfiniteQuery`, seeding it with server-fetched initial data.
 
-```tsx
-// app/(.)photo/[id]/page.tsx (Intercepting route)
-export default function PhotoModal({ params }) {
-  return <Modal><Photo id={params.id} /></Modal>;
-}
-```
+---
 
-**Key Takeaways:**
-- **Server Components**: Default rendering on server for better performance
-- **Client Components**: For interactivity and browser APIs
-- **Layouts**: Reusable UI structure across pages
-- **Route Handlers**: Backend API functionality
-- **Middleware**: Edge-level request/response manipulation
-- **SSG/SSR/ISR**: Different rendering strategies for different needs
-- **Parallel Routes**: Multiple simultaneous page renders
-- **Intercepting Routes**: Modal/overlay UI patterns
+## Best Practices
 
-### 36. What are some best practices for Next.js?
-
-- Use Server Components by default, Client Components when needed
-- Implement proper error handling with error.tsx
-- Use loading.tsx for loading states
-- Optimize images with next/image
-- Use environment variables for configuration
-- Implement proper SEO with metadata
-- Use TypeScript for type safety
-- Follow folder structure conventions
-- Implement proper caching strategies
-- Use middleware for authentication
-- Keep components small and reusable
-- Use layouts for shared UI
-- Implement proper error boundaries
-- Test your application thoroughly
-- Monitor performance with analytics
+- Default to Server Components. Add `'use client'` only on interactive leaves.
+- Fetch data on the server, close to where it is used. Parallelize independent requests.
+- Make caching explicit (`"use cache"` in Next.js 16, or `revalidate`/tags in 15) and revalidate on demand after mutations.
+- Authorize in the data layer and in every Server Action. Treat proxy checks as optimistic.
+- Validate all input on the server (Zod or similar).
+- Use `loading.tsx`, `error.tsx`, `not-found.tsx` and Suspense boundaries for good UX.
+- Optimize LCP images with `next/image`, fonts with `next/font`, and scripts with `next/script`.
+- Use the Metadata API for SEO, `sitemap.ts` and `robots.ts`.
+- Keep secrets out of `NEXT_PUBLIC_` variables and use `server-only`.
+- Use TypeScript and typed routes where possible.
+- Monitor Core Web Vitals and errors in production.
+- Keep Next.js and React updated, and run codemods when upgrading.
 
 ---
 
 ## Conclusion
 
-These questions cover Next.js fundamentals through advanced concepts and should thoroughly prepare you for a Next.js interview! The topics range from basic routing and rendering to advanced features like Server Components, middleware, and performance optimization techniques that are essential for building modern full-stack React applications.
+These questions cover Next.js from routing basics to Server Actions, Cache Components, authentication, deployment and scenario-based design. Practice explaining the trade-offs (static vs dynamic, server vs client, caching vs freshness) and be ready to write small examples from memory.
